@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Peekturn</title>
+<link rel="stylesheet" href="src/popup.css">
+<script src="src/popup.js" defer></script>
+</head>
+<body>
+<header><img src="icons/icon32.png" width="24" height="24" alt=""><h1>Peekturn</h1><button id="settings" type="button">Settings</button></header>
+<fieldset id="view" disabled>
+<legend>Watching layout</legend>
+<label class="focus"><input id="focus" type="checkbox"> Focus mode</label>
+<label for="position">Transcript</label>
+<select id="position"><option value="right">Right</option><option value="below">Below</option><option value="hidden">Hidden</option></select>
+<label class="focus"><input id="comments" type="checkbox"> Show comments in Focus mode</label>
+<label for="focus-theme">Focus background</label>
+<select id="focus-theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+</fieldset>
+<p id="status" role="status">Loading saved layout…</p>
+</body>
+</html>

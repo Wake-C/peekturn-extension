@@ -29,39 +29,45 @@ const timestamp = ms => {
   return seconds >= 3600 ? `${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}` : `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 };
 let session;
-let settings = (await send({type:'settings:get'})).settings || {merge:true,autoPronounce:true,accent:'US',language:'en'};
+const initial = await send({type:'settings:get'});
+let settings = initial.settings || {merge:true,autoPronounce:true,accent:'US',language:'en'};
+const focusView = initial.view || {enabled:false, position:'right', comments:false, focusTheme:'light'};
 
 class WatchSession {
-  constructor(videoId, player, video, sidebar) {
+  constructor(videoId, player, video, watch, primary, sidebar) {
     this.videoId=videoId; this.player=player; this.video=video; this.raw=[]; this.cues=[];
+    this.watch=watch; this.primary=primary; this.sidebar=sidebar;
+    this.columns=primary.closest('#columns');
     this.merged=null; this.alive=true; this.active=-1; this.following=true; this.lookupGeneration=0;
     this.abort=new AbortController(); this.rows=[];
     this.overlay=element('div'); this.overlay.id='peekturn-player';
     Object.assign(this.overlay.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'61'});
     player.append(this.overlay); this.root=shadow(this.overlay);
-    this.toolbar=element('div','toolbar');
-    this.showPanel=iconButton('contents','Show transcript',()=>{this.panelHost.hidden=!this.panelHost.hidden;this.showPanel.setAttribute('aria-expanded',String(!this.panelHost.hidden));});
-    this.showPanel.setAttribute('aria-expanded','true');
-    this.toolbar.append(this.showPanel,iconButton('settings','Open Peekturn settings',()=>send({type:'options:open'})));
+    this.overlay.tabIndex=-1;
     this.caption=element('div','caption'); this.caption.setAttribute('aria-label','Peekturn subtitles');
-    this.root.append(this.toolbar,this.caption);
-    player.addEventListener('pointerenter',()=>this.toolbar.classList.add('visible'),{signal:this.abort.signal});
-    player.addEventListener('pointerleave',()=>this.toolbar.classList.remove('visible'),{signal:this.abort.signal});
+    this.root.append(this.caption);
     this.panelHost=element('div');this.panelHost.id='peekturn-transcript'; sidebar.prepend(this.panelHost);
     this.panelRoot=shadow(this.panelHost); const panel=element('section','panel');panel.setAttribute('aria-label','Peekturn transcript');
     const heading=element('header','panel-header'),actions=element('div','panel-actions');
     this.copyButton=iconButton('copy','Copy transcript',()=>this.copyTranscript());this.copyButton.disabled=true;
-    this.followButton=iconButton('follow','Follow playback',()=>{this.setFollowing(true);this.scrollActive();});
+    this.followButton=iconButton('follow','Follow playback',()=>this.resumeFollowing());
     this.setFollowing(true);
-    actions.append(this.copyButton,this.followButton,iconButton('close','Hide transcript',()=>{this.panelHost.hidden=true;this.showPanel.setAttribute('aria-expanded','false');}));
+    actions.append(this.copyButton,this.followButton);
     heading.append(element('h2','','Transcript'),actions);
     this.copyFeedback=element('div','copy-feedback visually-hidden');this.copyFeedback.setAttribute('role','status');
     this.status=element('div','status','Loading English captions…');this.status.setAttribute('role','status');
     this.list=element('div','transcript-list');this.list.tabIndex=0;this.list.setAttribute('aria-label','Complete transcript');
-    const stopFollow=()=>this.setFollowing(false);
-    this.list.addEventListener('wheel',stopFollow,{passive:true});this.list.addEventListener('touchmove',stopFollow,{passive:true});
-    this.list.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(e.key))stopFollow();});
-    const footer=element('footer','panel-footer');footer.append(iconButton('reload','Reload captions',()=>this.request()),iconButton('settings','Open Peekturn settings',()=>send({type:'options:open'})));
+    this.listScrollTop=0;
+    this.list.addEventListener('scroll',()=>{
+      const top=this.list.scrollTop;
+      if(top===this.listScrollTop)return;
+      this.listScrollTop=top;
+      if(this.panelHost.hidden)return;
+      this.setFollowing(false);
+      clearTimeout(this.followTimeout);
+      this.followTimeout=setTimeout(()=>this.resumeFollowing(),4000);
+    },{passive:true});
+    const footer=element('footer','panel-footer');footer.append(iconButton('reload','Reload captions',()=>this.request()));
     panel.append(heading,this.copyFeedback,this.status,this.list,footer);this.panelRoot.append(panel);
     this.root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')this.closeLookup();});
     this.panelRoot.addEventListener('keydown',e=>e.stopPropagation());
@@ -71,13 +77,70 @@ class WatchSession {
     document.addEventListener('peekturn:captions',this.onCaptions,{signal:this.abort.signal});
     video.addEventListener('timeupdate',()=>this.sync(),{signal:this.abort.signal});
     video.addEventListener('seeked',()=>this.sync(),{signal:this.abort.signal});
-    this.resize=new ResizeObserver(()=>this.positionLookup());
+    this.resize=new ResizeObserver(entries=>{
+      this.positionLookup();
+      for(const entry of entries)if(entry.target===this.overlay)this.panelHost.style.setProperty('--peekturn-player-height',`${entry.contentRect.height}px`);
+      if(this.following&&entries.some(entry=>entry.target===this.list))this.scrollActive();
+      this.centerPlayer();
+    });
     this.resize.observe(this.overlay);this.resize.observe(this.caption);
+    this.resize.observe(this.list);
+    if(this.columns)this.resize.observe(this.columns);
+    this.watchLayout=new MutationObserver(()=>this.updateLayout());
+    this.watchLayout.observe(watch,{attributeFilter:['is-two-columns_','theater','fullscreen']});
+    this.updateLayout();
     this.request();
+  }
+  updateLayout(){
+    const canUseRight=this.watch.hasAttribute('is-two-columns_')&&!this.watch.hasAttribute('theater')&&!this.watch.hasAttribute('fullscreen');
+    const position=focusView.position==='right'&&!canUseRight?'below':focusView.position;
+    const destination=position==='below'?this.primary:this.sidebar;
+    const wasHidden=this.panelHost.hidden;
+    this.panelHost.hidden=position==='hidden';
+    const moved=this.panelHost.parentElement!==destination;
+    const previousScroll=moved?this.list.scrollTop:0;
+    if(moved){
+      const below=destination===this.primary?this.primary.querySelector(':scope > #below'):null;
+      if(below)below.before(this.panelHost);
+      else if(destination===this.primary)destination.append(this.panelHost);
+      else destination.prepend(this.panelHost);
+    }
+    this.panelHost.toggleAttribute('data-peekturn-focus',focusView.enabled);
+    if(focusView.enabled){
+      this.watch.dataset.peekturnFocus=position;
+    }else{
+      delete this.watch.dataset.peekturnFocus;
+    }
+    this.watch.toggleAttribute('data-peekturn-dark',focusView.enabled&&focusView.focusTheme==='dark');
+    this.watch.toggleAttribute('data-peekturn-comments',focusView.enabled&&focusView.comments);
+    this.panelHost.dataset.placement=position;
+    this.centerPlayer();
+    if((moved||wasHidden)&&!this.panelHost.hidden){
+      if(this.following)this.scrollActive();
+      else this.setListScroll(previousScroll);
+    }
+  }
+  centerPlayer(){
+    const mode=this.watch.dataset.peekturnFocus;
+    if(!this.columns||(mode!=='below'&&mode!=='hidden')||!this.watch.hasAttribute('is-two-columns_')||
+      !this.primary.contains(this.player)||this.watch.hasAttribute('fullscreen')){
+      this.primary.style.removeProperty('--peekturn-center-offset');return;
+    }
+    // Shift the primary column visually without resizing YouTube's player.
+    const columns=this.columns.getBoundingClientRect(),primary=this.primary.parentElement.getBoundingClientRect();
+    this.primary.style.setProperty('--peekturn-center-offset',`${(columns.left+columns.right-primary.left-primary.right)/2}px`);
   }
   setFollowing(enabled){
     this.following=enabled;this.followButton.setAttribute('aria-pressed',String(enabled));
     this.followButton.title=enabled?'Following playback':'Follow playback';
+  }
+  resumeFollowing(){
+    clearTimeout(this.followTimeout);
+    this.setFollowing(true);this.scrollActive();
+  }
+  setListScroll(top){
+    this.list.scrollTop=top;
+    this.listScrollTop=this.list.scrollTop;
   }
   async copyTranscript(){
     if(this.copying||!this.cues.length)return;
@@ -133,7 +196,7 @@ class WatchSession {
     const fragment=document.createDocumentFragment();
     this.cues.forEach((cue,index)=>{
       const row=element('div','cue');
-      const seek=button(timestamp(cue.startMs),()=>{this.closeLookup();this.video.currentTime=cue.startMs/1000;this.setFollowing(true);this.sync();},`Seek to ${timestamp(cue.startMs)}`);seek.className='timestamp';
+      const seek=button(timestamp(cue.startMs),()=>{this.closeLookup();this.video.currentTime=cue.startMs/1000;this.sync();this.resumeFollowing();},`Seek to ${timestamp(cue.startMs)}`);seek.className='timestamp';
       const text=element('p');this.fillWords(text,cue,index);row.append(seek,text);fragment.append(row);this.rows.push(row);
     });
     this.list.append(fragment);this.sync();
@@ -178,8 +241,11 @@ class WatchSession {
     if(index>=0&&this.cues[index]){const line=element('span','caption-line');this.fillWords(line,this.cues[index],index);this.caption.append(line);this.rows[index]?.classList.add('active');this.rows[index]?.setAttribute('aria-current','true');if(this.following)this.scrollActive();}
   }
   scrollActive() {
-    const row=this.rows[this.active];if(!row)return;
-    this.list.scrollTop=Math.max(0,row.offsetTop-this.list.offsetTop-this.list.clientHeight/3);
+    const row=this.rows[this.active],height=this.list.clientHeight;
+    if(!row||!height)return;
+    const top=this.list.scrollTop,rowTop=row.offsetTop;
+    if(rowTop>=top&&rowTop+row.offsetHeight<=top+height)return;
+    this.setListScroll(Math.max(0,rowTop-height/3));
   }
   positionLookup(){
     if(!this.popup)return;
@@ -218,7 +284,7 @@ class WatchSession {
     const popup=element('section','explanation');popup.setAttribute('role','dialog');popup.setAttribute('aria-label',`Explain ${word}`);
     const head=element('header','explanation-header');const term=element('h2','',word);
     const speak=this.speechButton(word,'Pronounce word');
-    const close=iconButton('close','Close explanation',()=>{this.closeLookup();trigger.isConnected?trigger.focus():this.showPanel.focus();});
+    const close=iconButton('close','Close explanation',()=>{this.closeLookup();(trigger.isConnected?trigger:this.overlay).focus({preventScroll:true});});
     head.append(term,speak,close);const body=element('div','explanation-body');body.append(element('p','loading','Explaining in context…'));
     const foot=element('footer','explanation-footer');
     foot.append(iconButton('replay','Replay sentence',()=>{this.closeLookup();this.video.currentTime=cue.startMs/1000;void this.video.play().catch(()=>{});}));
@@ -232,7 +298,7 @@ class WatchSession {
     const answer=await send({type:'explain',context:{selection:word,before:allBefore,after:allAfter,sourceTitle:document.querySelector('h1.ytd-watch-metadata')?.textContent?.trim()||document.title,sectionTitle:timestamp(cue.startMs)}});
     if(!this.alive||generation!==this.lookupGeneration)return;
     body.replaceChildren();
-    if(!answer?.ok){body.append(element('p','error',answer?.error||'Could not explain this word.'),button('Open settings',()=>send({type:'options:open'})),button('Try again',()=>this.lookup(word,cue,index,offset,trigger)));return;}
+    if(!answer?.ok){body.append(element('p','error',answer?.error||'Could not explain this word.'),button('Try again',()=>this.lookup(word,cue,index,offset,trigger)));return;}
     const a=answer.answer;term.textContent=a.term||word;
     const phonetic=element('p','phonetic',[settings.accent==='UK'?a.ukIpa:a.usIpa,a.partOfSpeech].filter(Boolean).join(' · '));
     const meaning=element('p','meaning',a.meaning);meaning.lang=settings.language==='zh'?'zh-CN':'en';
@@ -270,18 +336,28 @@ class WatchSession {
     if(popup&&popup===this.popup)popup.querySelector('.speech-status').textContent=result?.ok?'':result?.error||'Pronunciation is unavailable.';
   }
   dispose() {
-    this.alive=false;this.abort.abort();this.resize.disconnect();clearTimeout(this.captionTimeout);clearTimeout(this.copyReset);this.closeLookup();this.overlay.remove();this.panelHost.remove();this.nativeStyle?.remove();
+    this.alive=false;this.abort.abort();this.resize.disconnect();this.watchLayout.disconnect();delete this.watch.dataset.peekturnFocus;
+    this.watch.removeAttribute('data-peekturn-comments');
+    this.watch.removeAttribute('data-peekturn-dark');
+    this.primary.style.removeProperty('--peekturn-center-offset');
+    clearTimeout(this.followTimeout);
+    clearTimeout(this.captionTimeout);clearTimeout(this.copyReset);this.closeLookup();this.overlay.remove();this.panelHost.remove();this.nativeStyle?.remove();
   }
 }
 function mount() {
   const videoId=location.pathname==='/watch'?new URLSearchParams(location.search).get('v'):null;
-  if(session&&(session.videoId!==videoId||!session.player.isConnected||!session.video.isConnected)){session.dispose();session=null;}
+  if(session&&(session.videoId!==videoId||!session.watch.isConnected||!session.player.isConnected||!session.video.isConnected||!session.panelHost.isConnected)){session.dispose();session=null;}
   if(!videoId||session)return;
   const player=document.querySelector('#movie_player');const video=player?.querySelector('video');
-  const sidebar=document.querySelector('#secondary-inner')||document.querySelector('#secondary');
-  if(player&&video&&sidebar)session=new WatchSession(videoId,player,video,sidebar);
+  const watch=player?.closest('ytd-watch-flexy');
+  const primary=watch?.querySelector('#primary-inner');
+  const sidebar=watch?.querySelector('#secondary-inner')||watch?.querySelector('#secondary');
+  if(player&&video&&primary&&sidebar)session=new WatchSession(videoId,player,video,watch,primary,sidebar);
 }
 chrome.runtime.onMessage.addListener(message=>{
+  if(message?.type==='view:changed'&&message.view){
+    Object.assign(focusView,message.view);session?.updateLayout();return;
+  }
   if(message?.type!=='settings:changed'||!message.settings)return;
   const previous=settings;settings=message.settings;
   if(session){

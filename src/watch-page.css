@@ -1,0 +1,64 @@
+#peekturn-transcript[hidden] { display: none !important; }
+
+ytd-app:has(ytd-watch-flexy[data-peekturn-focus]:not([hidden])),
+ytd-watch-flexy[data-peekturn-focus] {
+  background: #fff;
+}
+
+ytd-app:has(ytd-watch-flexy[data-peekturn-dark]:not([hidden])),
+ytd-watch-flexy[data-peekturn-dark] {
+  background: #141715;
+}
+
+ytd-watch-flexy[data-peekturn-dark] {
+  --peekturn-focus-ink: #f0f2ed;
+  --peekturn-focus-muted: #b0bbaf;
+  --peekturn-focus-line: #3c473e;
+  --peekturn-focus-accent: #c6e3be;
+  --peekturn-focus-tint: #263028;
+  --peekturn-focus-error: #ffb4a0;
+  --peekturn-focus-scheme: dark;
+}
+
+ytd-app:has(ytd-watch-flexy[data-peekturn-focus]:not([hidden])) #masthead-container {
+  visibility: hidden;
+}
+
+ytd-watch-flexy[data-peekturn-focus] :is(#cinematics-container, #panels-full-bleed-container),
+ytd-watch-flexy[data-peekturn-focus]:not([data-peekturn-comments]) #below,
+ytd-watch-flexy[data-peekturn-comments] :is(#below, #below :has(#comments)) > :not(#comments, :has(#comments)),
+ytd-watch-flexy[data-peekturn-focus] #secondary > :not(#secondary-inner, #peekturn-transcript),
+ytd-watch-flexy[data-peekturn-focus] #secondary-inner > :not(#peekturn-transcript) {
+  display: none !important;
+}
+
+ytd-watch-flexy[data-peekturn-comments] #comments {
+  background: var(--yt-spec-base-background, #fff);
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  border-radius: 12px;
+  margin-block-start: 24px;
+  padding: 1px 16px 16px;
+}
+
+ytd-watch-flexy[data-peekturn-focus] #secondary {
+  pointer-events: none;
+}
+ytd-watch-flexy[data-peekturn-focus="right"] #peekturn-transcript {
+  pointer-events: auto;
+}
+
+ytd-watch-flexy #primary-inner:has(> #peekturn-transcript),
+ytd-watch-flexy[data-peekturn-focus="hidden"] #primary-inner {
+  position: relative;
+  left: var(--peekturn-center-offset, 0px);
+}
+
+#peekturn-transcript[data-placement="below"] {
+  display: block;
+  width: 100%;
+  margin: 16px auto 0;
+}
+
+ytd-watch-flexy[data-peekturn-focus] #peekturn-transcript:not([hidden]) {
+  display: block;
+}

@@ -18,7 +18,8 @@ Peekturn is a standalone Chrome extension in the same family as [Peekturn for An
 - **Word explanations:** Click a word to look it up. When it belongs to a fixed expression, the default prompts ask for the expression's core meaning, its use at that spot, and two examples. Customize or restore the English and Simplified Chinese prompts independently.
 - **Pronunciation:** Selected words are spoken automatically by default, with US and UK accents available. Speaker buttons beside words and examples play or stop speech.
 - **Playback controls:** Looking up a word pauses the video. Clicking outside dismisses the explanation and resumes playback if the lookup interrupted it; an already-paused video stays paused. The close button keeps playback paused. You can also replay the sentence or resume explicitly.
-- **Follow the transcript:** The compact right-hand transcript highlights the active cue, and timestamps seek through the video. Scrolling stops follow mode; use the follow button to return to the current position. The copy icon in the header copies the full transcript without timestamps.
+- **Follow the transcript:** The transcript scrolls to and highlights the active cue, and timestamps seek through the video. Manual scrolling pauses follow briefly; use the follow button to return immediately. The copy icon in the header copies the full transcript without timestamps.
+- **Focus mode:** Click the **Peekturn** icon in the browser toolbar to hide recommendations. Choose **Right**, **Below**, or **Hidden** for the transcript. The below-video panel adapts to the window height. **Focus background** defaults to light, with dark available. Turn on **Show comments in Focus mode** to keep comments at the bottom in YouTube’s own theme. Your preferences carry over to the next video. Narrow windows and YouTube theater mode temporarily move the right-hand transcript below the player.
 
 ## Install
 
