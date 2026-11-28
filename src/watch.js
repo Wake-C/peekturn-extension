@@ -46,6 +46,7 @@ class WatchSession {
     this.overlay.tabIndex=-1;
     this.caption=element('div','caption'); this.caption.setAttribute('aria-label','Peekturn subtitles');
     this.root.append(this.caption);
+    this.mountPlayerControl();
     this.panelHost=element('div');this.panelHost.id='peekturn-transcript'; sidebar.prepend(this.panelHost);
     this.panelRoot=shadow(this.panelHost); const panel=element('section','panel');panel.setAttribute('aria-label','Peekturn transcript');
     const heading=element('header','panel-header'),actions=element('div','panel-actions');
@@ -92,6 +93,8 @@ class WatchSession {
     this.request();
   }
   updateLayout(){
+    this.mountPlayerControl();
+    this.updateControlState();
     const canUseRight=this.watch.hasAttribute('is-two-columns_')&&!this.watch.hasAttribute('theater')&&!this.watch.hasAttribute('fullscreen');
     const position=focusView.position==='right'&&!canUseRight?'below':focusView.position;
     const destination=position==='below'?this.primary:this.sidebar;
@@ -120,6 +123,50 @@ class WatchSession {
       else this.setListScroll(previousScroll);
     }
   }
+  // A control in YouTube's own bar, so focus mode can be left without opening the popup.
+  mountPlayerControl() {
+    if(this.playerControl?.isConnected)return true;
+    const controls=this.player.querySelector('.ytp-right-controls');
+    if(!controls){
+      if(!this.controlWatch){
+        this.controlWatch=new MutationObserver(()=>{if(this.mountPlayerControl()){this.controlWatch.disconnect();this.controlWatch=null;}});
+        this.controlWatch.observe(this.player,{childList:true,subtree:true});
+      }
+      return false;
+    }
+    if(!this.controlStyle){
+      this.controlStyle=element('style');
+      this.controlStyle.textContent='.peekturn-focus-control:hover{background:#ffffff26}.peekturn-focus-control:focus-visible{outline:2px solid #fff;outline-offset:-2px}';
+      document.head.append(this.controlStyle);
+    }
+    const control=element('button');
+    control.type='button';control.className='ytp-button peekturn-focus-control';
+    Object.assign(control.style,{width:'40px',height:'40px',flex:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'10px',border:'0',background:'transparent',color:'#fff',cursor:'pointer'});
+    control.addEventListener('click',event=>{event.stopPropagation();void this.toggleFocus();});
+    this.controlObserver?.disconnect();
+    this.controlObserver=new MutationObserver(()=>{
+      if(control.isConnected)return;
+      this.playerControl=null;
+      if(!document.querySelector('.peekturn-focus-control'))this.mountPlayerControl();
+    });
+    this.controlObserver.observe(controls,{childList:true});
+    controls.append(control);
+    // A re-mount can leave an orphan behind; only one focus control may exist.
+    for(const stale of document.querySelectorAll('.peekturn-focus-control'))if(stale!==control)stale.remove();
+    this.playerControl=control;this.updateControlState();
+    return true;
+  }
+  updateControlState() {
+    const control=this.playerControl;
+    if(!control)return;
+    const on=String(focusView.enabled);
+    if(control.dataset.focus===on)return;
+    control.dataset.focus=on;
+    control.setAttribute('aria-pressed',on);
+    control.setAttribute('aria-label',focusView.enabled?'Exit focus mode':'Enter focus mode');
+    control.title=focusView.enabled?'Exit focus mode':'Enter focus mode';
+    control.replaceChildren(icon(focusView.enabled?'minimize':'maximize'));
+  }
   centerPlayer(){
     const mode=this.watch.dataset.peekturnFocus;
     if(!this.columns||(mode!=='below'&&mode!=='hidden')||!this.watch.hasAttribute('is-two-columns_')||
@@ -141,6 +188,25 @@ class WatchSession {
   setFollowing(enabled){
     this.following=enabled;this.followButton.setAttribute('aria-pressed',String(enabled));
     this.followButton.title=enabled?'Following playback':'Follow playback';
+  }
+  syncFocusView(){
+    this.updateLayout();
+  }
+  async toggleFocus(){
+    if(this.focusPending)return;
+    this.focusPending=true;
+    const control=this.playerControl;
+    if(control)control.disabled=true;
+    try{
+      const result=await send({type:'view:set',enabled:!focusView.enabled});
+      if(!this.alive)return;
+      if(!result?.ok){this.setStatus(result?.error||'Could not change focus mode.');return;}
+      Object.assign(focusView,result.view);
+      this.syncFocusView();
+    }finally{
+      this.focusPending=false;
+      if(this.alive&&control?.isConnected)control.disabled=false;
+    }
   }
   resumeFollowing(){
     clearTimeout(this.followTimeout);
@@ -252,23 +318,28 @@ class WatchSession {
     this.active=index;this.caption.replaceChildren();
     if(index>=0&&this.cues[index]){const line=element('span','caption-line');this.fillWords(line,this.cues[index],index);this.caption.append(line);this.rows[index]?.classList.add('active');this.rows[index]?.setAttribute('aria-current','true');if(this.following)this.scrollActive();}
   }
+  // Keep two cues visible above the active one: the active line sits on the third
+  // visible row, so its own wrap and the following lines stay on screen even when the
+  // panel is short.
   scrollActive() {
     const row=this.rows[this.active],height=this.list.clientHeight;
     if(!row||!height)return;
-    // Keep the active cue in the middle so the lines above and below stay readable.
+    let above=0;
+    for(let i=Math.max(0,this.active-2);i<this.active;i++)above+=this.rows[i].offsetHeight;
     const listBox=this.list.getBoundingClientRect(),rowBox=row.getBoundingClientRect();
-    const centered=this.list.scrollTop+(rowBox.top+rowBox.bottom)/2-(listBox.top+listBox.bottom)/2;
-    const top=Math.max(0,Math.min(centered,this.list.scrollHeight-height));
+    const target=this.list.scrollTop+rowBox.top-listBox.top-above;
+    const top=Math.max(0,Math.min(target,this.list.scrollHeight-height));
     if(Math.abs(top-this.list.scrollTop)<1)return;
     this.setListScroll(top);
   }
-  // Half a panel of slack at each end lets the first and last cues reach the middle too.
+  // Slack below the last cue lets the final lines still rise to the third row.
   updateListSpace() {
     const height=this.list.clientHeight;
     if(!height)return;
-    const pad=`${Math.max(0,Math.round(height/2-18))}px`;
-    if(this.list.style.paddingBlock===pad)return;
-    this.list.style.paddingBlock=pad;
+    const pad=`${Math.round(height*0.7)}px`;
+    if(this.list.style.paddingBlockStart==='0px'&&this.list.style.paddingBlockEnd===pad)return;
+    this.list.style.paddingBlockStart='0px';
+    this.list.style.paddingBlockEnd=pad;
     this.listScrollTop=this.list.scrollTop;
     this.settleCenter();
   }
@@ -365,6 +436,10 @@ class WatchSession {
     this.watch.removeAttribute('data-peekturn-comments');
     this.watch.removeAttribute('data-peekturn-dark');
     this.primary.style.removeProperty('--peekturn-center-offset');
+    this.controlWatch?.disconnect();
+    this.controlObserver?.disconnect();
+    this.playerControl?.remove();
+    this.controlStyle?.remove();
     clearTimeout(this.followTimeout);
     cancelAnimationFrame(this.centerFrame);
     clearTimeout(this.captionTimeout);clearTimeout(this.copyReset);this.closeLookup();this.overlay.remove();this.panelHost.remove();this.nativeStyle?.remove();
@@ -382,7 +457,7 @@ function mount() {
 }
 chrome.runtime.onMessage.addListener(message=>{
   if(message?.type==='view:changed'&&message.view){
-    Object.assign(focusView,message.view);session?.updateLayout();return;
+    Object.assign(focusView,message.view);session?.syncFocusView();return;
   }
   if(message?.type!=='settings:changed'||!message.settings)return;
   const previous=settings;settings=message.settings;

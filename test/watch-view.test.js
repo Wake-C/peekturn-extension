@@ -38,6 +38,9 @@ test('saved watching preferences reach open videos and are restored by a fresh s
     assert.equal(Object.hasOwn(fresh.settings,'apiKey'),false);
     assert.deepEqual((await send(popup,{type:'view:set',comments:false})).view,{...choice,comments:false});
     assert.deepEqual((await send(popup,{type:'view:set',focusTheme:'light'})).view,{...choice,comments:false,focusTheme:'light'});
+    assert.deepEqual((await send(youtube,{type:'view:set',enabled:false})).view,{...choice,comments:false,focusTheme:'light',enabled:false});
+    assert.equal((await send(youtube,{type:'view:set',comments:true})).ok,false);
+    assert.equal((await send(youtube,{type:'view:set',enabled:'yes'})).ok,false);
   } finally {
     delete globalThis.chrome;
   }

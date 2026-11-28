@@ -33,12 +33,15 @@ async function handle(message, sender) {
   if (!kind || !message || typeof message.type !== 'string') throw new Error('Unauthorized request.');
   await storageReady;
   if (message.type === 'view:get' && kind === 'popup') return { ok: true, view: await chrome.storage.local.get(WATCH_VIEW) };
-  if (message.type === 'view:set' && kind === 'popup') {
+  if (message.type === 'view:set' && (kind === 'popup' || kind === 'youtube')) {
+    if (kind === 'youtube' && (typeof message.enabled !== 'boolean' || ['comments', 'position', 'focusTheme'].some(key => key in message))) throw new Error('Unauthorized request.');
     const patch = {};
     if (typeof message.enabled === 'boolean') patch.enabled = message.enabled;
-    if (typeof message.comments === 'boolean') patch.comments = message.comments;
-    if (['right', 'below', 'hidden'].includes(message.position)) patch.position = message.position;
-    if (['light', 'dark'].includes(message.focusTheme)) patch.focusTheme = message.focusTheme;
+    if (kind === 'popup') {
+      if (typeof message.comments === 'boolean') patch.comments = message.comments;
+      if (['right', 'below', 'hidden'].includes(message.position)) patch.position = message.position;
+      if (['light', 'dark'].includes(message.focusTheme)) patch.focusTheme = message.focusTheme;
+    }
     await chrome.storage.local.set(patch);
     return { ok: true, view: await chrome.storage.local.get(WATCH_VIEW) };
   }
