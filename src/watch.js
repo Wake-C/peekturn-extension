@@ -49,13 +49,13 @@ class WatchSession {
     this.panelHost=element('div');this.panelHost.id='peekturn-transcript'; sidebar.prepend(this.panelHost);
     this.panelRoot=shadow(this.panelHost); const panel=element('section','panel');panel.setAttribute('aria-label','Peekturn transcript');
     const heading=element('header','panel-header'),actions=element('div','panel-actions');
+    this.status=element('span','status','Loading English captions…');this.status.setAttribute('role','status');
     this.copyButton=iconButton('copy','Copy transcript',()=>this.copyTranscript());this.copyButton.disabled=true;
     this.followButton=iconButton('follow','Follow playback',()=>this.resumeFollowing());
     this.setFollowing(true);
     actions.append(this.copyButton,this.followButton);
-    heading.append(element('h2','','Transcript'),actions);
+    heading.append(element('h2','','Transcript'),this.status,actions);
     this.copyFeedback=element('div','copy-feedback visually-hidden');this.copyFeedback.setAttribute('role','status');
-    this.status=element('div','status','Loading English captions…');this.status.setAttribute('role','status');
     this.list=element('div','transcript-list');this.list.tabIndex=0;this.list.setAttribute('aria-label','Complete transcript');
     this.listScrollTop=0;
     this.list.addEventListener('scroll',()=>{
@@ -68,7 +68,7 @@ class WatchSession {
       this.followTimeout=setTimeout(()=>this.resumeFollowing(),4000);
     },{passive:true});
     const footer=element('footer','panel-footer');footer.append(iconButton('reload','Reload captions',()=>this.request()));
-    panel.append(heading,this.copyFeedback,this.status,this.list,footer);this.panelRoot.append(panel);
+    panel.append(heading,this.copyFeedback,this.list,footer);this.panelRoot.append(panel);
     this.root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')this.closeLookup();});
     this.panelRoot.addEventListener('keydown',e=>e.stopPropagation());
     this.root.addEventListener('click',e=>e.stopPropagation());
@@ -168,19 +168,23 @@ class WatchSession {
       if(this.alive)this.copyButton.disabled=!this.cues.length;
     }
   }
+  setStatus(text){
+    this.status.textContent=text;
+    this.status.title=text;
+  }
   request() {
-    this.requestId=crypto.randomUUID();this.status.textContent='Loading English captions…';
+    this.requestId=crypto.randomUUID();this.setStatus('Loading English captions…');
     clearTimeout(this.captionTimeout);
-    this.captionTimeout=setTimeout(()=>{if(this.alive)this.status.textContent='Captions did not load. Turn on YouTube captions, then reload captions here.';},18000);
+    this.captionTimeout=setTimeout(()=>{if(this.alive)this.setStatus('Captions did not load. Turn on YouTube captions, then reload captions here.');},18000);
     document.dispatchEvent(new CustomEvent('peekturn:request',{detail:{videoId:this.videoId,requestId:this.requestId}}));
   }
   receive(data) {
     if(!this.alive || !data || data.videoId!==this.videoId || data.requestId!==this.requestId)return;
     clearTimeout(this.captionTimeout);
-    if(data.error){this.status.textContent=data.error;return;}
+    if(data.error){this.setStatus(data.error);return;}
     try { this.raw=normalizeCues(data.cues); }
-    catch {this.status.textContent='YouTube returned captions in an unsupported format.';return;}
-    if(!this.raw.length){this.status.textContent='No English captions are available for this video.';return;}
+    catch {this.setStatus('YouTube returned captions in an unsupported format.');return;}
+    if(!this.raw.length){this.setStatus('No English captions are available for this video.');return;}
     this.mergeGeneration=(this.mergeGeneration||0)+1;this.merging=false;this.merged=null;this.mergeError=null;this.mergeCacheUnavailable=false;
     if(!this.nativeStyle){this.nativeStyle=element('style');this.nativeStyle.textContent='#movie_player .ytp-caption-window-container{visibility:hidden!important}';document.head.append(this.nativeStyle);}
     this.selectCues();
@@ -204,7 +208,7 @@ class WatchSession {
   }
   updateStatus() {
     if(!this.raw.length)return;
-    this.status.textContent=!settings.merge?'Original captions':this.merged?`${this.cues.length} sentences${this.mergeCacheUnavailable?' · not cached':''}`:this.mergeError?`${this.mergeError} Original captions shown.`:this.merging?'Merging sentences… Original captions shown.':'Preparing sentence captions…';
+    this.setStatus(!settings.merge?'Original captions':this.merged?`${this.cues.length} sentences${this.mergeCacheUnavailable?' · not cached':''}`:this.mergeError?`${this.mergeError} Original captions shown.`:this.merging?'Merging sentences… Original captions shown.':'Preparing sentence captions…');
   }
   async merge() {
     this.merging=true;this.mergeCacheUnavailable=false;const generation=this.mergeGeneration;const source=this.raw;const boundaries=[];this.updateStatus();
@@ -217,7 +221,7 @@ class WatchSession {
         if(!result?.ok)throw new Error(result?.error||'Sentence merging failed.');
         if(result.cache==='unavailable')this.mergeCacheUnavailable=true;
         boundaries.push(...result.endCueIds);
-        this.status.textContent=`Merging sentences ${i+1}/${windows.length}… Original captions shown.`;
+        this.setStatus(`Merging sentences ${i+1}/${windows.length}… Original captions shown.`);
       }
       this.merged=applyEndIds(source,boundaries);
       if(!this.merged)throw new Error('The model returned invalid sentence boundaries.');
