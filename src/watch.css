@@ -24,7 +24,8 @@ button:disabled{opacity:.6;cursor:default}
 .cue p{margin:0;overflow-wrap:anywhere}.cue.active{background:var(--tint)}
 .timestamp{align-self:start;padding:3px 0;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:left;min-height:26px}
 .panel-footer{border-top:1px solid var(--line);display:flex;justify-content:space-between;padding:2px 8px;color:var(--muted)}
-.explanation{pointer-events:auto;position:absolute;right:20px;top:42px;width:360px;max-width:calc(100% - 32px);max-height:calc(100% - 110px);display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid #cbd3c3;border-radius:16px;box-shadow:0 6px 24px #0004;font-size:14px;line-height:1.5;text-align:left;text-shadow:none;overflow:hidden}
+.explanation{pointer-events:auto;position:fixed;inset:auto;margin:0;padding:0;width:360px;max-width:calc(100% - 24px);flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid #cbd3c3;border-radius:16px;box-shadow:0 6px 24px #0004;font-size:14px;line-height:1.5;text-align:left;text-shadow:none;overflow:hidden}
+.explanation:popover-open{display:flex}
 .explanation-header{display:flex;gap:0;align-items:center;padding:4px 4px 0 12px;flex:none}
 .explanation-header h2{font:21px/26px Georgia,"Songti SC",serif;margin:0 auto 0 0;overflow-wrap:anywhere;min-width:0}
 .explanation-body{overflow:auto;overscroll-behavior:contain;padding:0 12px 10px;min-height:0;scrollbar-width:thin}
@@ -47,7 +48,7 @@ button:disabled{opacity:.6;cursor:default}
 .speech-status{font-size:11px;color:#8a382a;padding:0 12px}.speech-status:empty{display:none}
 .error{color:#8a382a}.loading{color:var(--muted)}
 @media(prefers-color-scheme:dark){:host{--paper:#242823;--ink:#eceee7;--muted:#b4bdb0;--line:#41483d;--accent:#bed5af;--tint:#35432f;color:var(--ink)}.explanation{border-color:#515c48}.error,.speech-status{color:#ffb4a0}.word:hover,.word.selected{background:#b7cda0;color:#192515}}
-@media(max-width:850px){.panel{height:65vh;min-height:300px}.caption{font-size:18px;bottom:52px}.explanation{right:12px;top:12px;max-height:calc(100% - 66px);width:320px}.explanation-header h2{font-size:19px}}
+@media(max-width:850px){.panel{height:65vh;min-height:300px}.caption{font-size:18px;bottom:52px}.explanation{width:320px}.explanation-header h2{font-size:19px}}
 
 :host([data-peekturn-focus]) .panel{
   --ink:var(--peekturn-focus-ink,#242822);--muted:var(--peekturn-focus-muted,#545f51);

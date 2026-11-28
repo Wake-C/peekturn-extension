@@ -61,6 +61,7 @@ class WatchSession {
     this.listScrollTop=0;
     this.list.addEventListener('scroll',()=>{
       const top=this.list.scrollTop;
+      this.positionLookup();
       if(top===this.listScrollTop)return;
       this.listScrollTop=top;
       if(this.panelHost.hidden)return;
@@ -74,6 +75,9 @@ class WatchSession {
     this.panelRoot.addEventListener('keydown',e=>e.stopPropagation());
     this.root.addEventListener('click',e=>e.stopPropagation());
     document.addEventListener('click',event=>this.dismissFromOutside(event),{capture:true,signal:this.abort.signal});
+    const repositionLookup=()=>this.positionLookup();
+    document.addEventListener('scroll',repositionLookup,{capture:true,passive:true,signal:this.abort.signal});
+    window.addEventListener('resize',repositionLookup,{signal:this.abort.signal});
     this.onCaptions=e=>this.receive(e.detail);
     document.addEventListener('peekturn:captions',this.onCaptions,{signal:this.abort.signal});
     video.addEventListener('timeupdate',()=>this.sync(),{signal:this.abort.signal});
@@ -122,6 +126,7 @@ class WatchSession {
       if(this.following)this.scrollActive();
       else this.setListScroll(previousScroll);
     }
+    this.positionLookup();
   }
   // A control in YouTube's own bar, so focus mode can be left without opening the popup.
   mountPlayerControl() {
@@ -349,14 +354,26 @@ class WatchSession {
     this.settleCenter();
   }
   positionLookup(){
-    if(!this.popup)return;
-    const top=parseFloat(getComputedStyle(this.popup).top);
-    const captionTop=this.caption.childElementCount?this.caption.offsetTop:this.overlay.clientHeight-60;
-    this.popup.style.maxHeight=`${Math.max(100,captionTop-top-12)}px`;
+    if(!this.popup||!this.lookupAnchor)return;
+    const {trigger}=this.lookupAnchor;
+    if(trigger.isConnected&&trigger.getClientRects().length)this.lookupAnchor.rect=trigger.getBoundingClientRect();
+    const {left,top,bottom}=this.lookupAnchor.rect;
+    const {clientWidth:width,clientHeight:height}=document.documentElement;
+    const inset=12,gap=8;
+    const below=Math.min(height-inset,Math.max(inset,bottom+gap));
+    const above=Math.min(height-inset,Math.max(inset,top-gap));
+    const roomBelow=height-inset-below,roomAbove=above-inset;
+    const placeAbove=roomBelow<320&&roomAbove>roomBelow;
+    const style=this.popup.style;
+    style.left=`${Math.max(inset,Math.min(left,width-inset-this.popup.offsetWidth))}px`;
+    style.top=placeAbove?'auto':`${below}px`;
+    style.bottom=placeAbove?`${height-above}px`:'auto';
+    style.maxHeight=`${Math.min(480,placeAbove?roomAbove:roomBelow)}px`;
   }
   closeLookup() {
     this.speechGeneration=(this.speechGeneration||0)+1;this.speakingText=null;
     this.lookupGeneration++;this.popup?.remove();this.popup=null;
+    this.lookupAnchor=null;
     this.root.querySelectorAll('.selected').forEach(n=>n.classList.remove('selected'));this.panelRoot.querySelectorAll('.selected').forEach(n=>n.classList.remove('selected'));
     void send({type:'speech:stop'});
   }
@@ -383,6 +400,7 @@ class WatchSession {
     const generation=this.lookupGeneration;
     for(const root of [this.root,this.panelRoot])root.querySelectorAll(`.word[data-cue="${index}"][data-offset="${offset}"]`).forEach(n=>n.classList.add('selected'));
     const popup=element('section','explanation');popup.setAttribute('role','dialog');popup.setAttribute('aria-label',`Explain ${word}`);
+    popup.setAttribute('popover','manual');
     const head=element('header','explanation-header');const term=element('h2','',word);
     const speak=this.speechButton(word,'Pronounce word');
     const close=iconButton('close','Close explanation',()=>{this.closeLookup();(trigger.isConnected?trigger:this.overlay).focus({preventScroll:true});});
@@ -392,8 +410,9 @@ class WatchSession {
     if(resume){const play=iconButton('play','Resume playback',()=>{this.closeLookup();void this.video.play().catch(()=>{});});play.classList.add('primary');foot.append(play);}
     else foot.append(iconButton('close','Close explanation',()=>this.closeLookup()));
     const speechStatus=element('div','speech-status');speechStatus.setAttribute('role','status');
-    popup.append(head,body,speechStatus,foot);this.popup=popup;this.root.append(popup);close.focus({preventScroll:true});
-    this.positionLookup();
+    popup.append(head,body,speechStatus,foot);this.popup=popup;
+    this.lookupAnchor={trigger,rect:trigger.getBoundingClientRect()};
+    this.root.append(popup);popup.showPopover();this.positionLookup();close.focus({preventScroll:true});
     if(settings.autoPronounce)void this.pronounce(word);
     const allBefore=cue.text.slice(0,offset),allAfter=cue.text.slice(offset+word.length);
     const answer=await send({type:'explain',context:{selection:word,before:allBefore,after:allAfter,sourceTitle:document.querySelector('h1.ytd-watch-metadata')?.textContent?.trim()||document.title,sectionTitle:timestamp(cue.startMs)}});

@@ -7,13 +7,13 @@ ytd-watch-flexy[data-peekturn-focus] {
 
 ytd-app:has(ytd-watch-flexy[data-peekturn-dark]:not([hidden])),
 ytd-watch-flexy[data-peekturn-dark] {
-  background: #141715;
+  background: #000;
 }
 
 ytd-watch-flexy[data-peekturn-dark] {
-  --peekturn-focus-ink: #f0f2ed;
-  --peekturn-focus-muted: #b0bbaf;
-  --peekturn-focus-line: #3c473e;
+  --peekturn-focus-ink: #f1f1f1;
+  --peekturn-focus-muted: #b3b3b3;
+  --peekturn-focus-line: #303030;
   --peekturn-focus-accent: #c6e3be;
   --peekturn-focus-tint: #263028;
   --peekturn-focus-error: #ffb4a0;
