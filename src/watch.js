@@ -80,7 +80,7 @@ class WatchSession {
     this.resize=new ResizeObserver(entries=>{
       this.positionLookup();
       for(const entry of entries)if(entry.target===this.overlay)this.panelHost.style.setProperty('--peekturn-player-height',`${entry.contentRect.height}px`);
-      if(this.following&&entries.some(entry=>entry.target===this.list))this.scrollActive();
+      if(this.following&&entries.some(entry=>entry.target===this.list)){this.updateListSpace();this.scrollActive();}
       this.centerPlayer();
     });
     this.resize.observe(this.overlay);this.resize.observe(this.caption);
@@ -199,7 +199,7 @@ class WatchSession {
       const seek=button(timestamp(cue.startMs),()=>{this.closeLookup();this.video.currentTime=cue.startMs/1000;this.sync();this.resumeFollowing();},`Seek to ${timestamp(cue.startMs)}`);seek.className='timestamp';
       const text=element('p');this.fillWords(text,cue,index);row.append(seek,text);fragment.append(row);this.rows.push(row);
     });
-    this.list.append(fragment);this.sync();
+    this.list.append(fragment);this.updateListSpace();this.sync();
     this.updateStatus();if(settings.merge&&!this.merged&&!this.merging&&!this.mergeError&&this.raw.length)void this.merge();
   }
   updateStatus() {
@@ -243,9 +243,21 @@ class WatchSession {
   scrollActive() {
     const row=this.rows[this.active],height=this.list.clientHeight;
     if(!row||!height)return;
-    const top=this.list.scrollTop,rowTop=row.offsetTop;
-    if(rowTop>=top&&rowTop+row.offsetHeight<=top+height)return;
-    this.setListScroll(Math.max(0,rowTop-height/3));
+    // Keep the active cue in the middle so the lines above and below stay readable.
+    const listBox=this.list.getBoundingClientRect(),rowBox=row.getBoundingClientRect();
+    const centered=this.list.scrollTop+(rowBox.top+rowBox.bottom)/2-(listBox.top+listBox.bottom)/2;
+    const top=Math.max(0,Math.min(centered,this.list.scrollHeight-height));
+    if(Math.abs(top-this.list.scrollTop)<1)return;
+    this.setListScroll(top);
+  }
+  // Half a panel of slack at each end lets the first and last cues reach the middle too.
+  updateListSpace() {
+    const height=this.list.clientHeight;
+    if(!height)return;
+    const pad=`${Math.max(0,Math.round(height/2-18))}px`;
+    if(this.list.style.paddingBlock===pad)return;
+    this.list.style.paddingBlock=pad;
+    this.listScrollTop=this.list.scrollTop;
   }
   positionLookup(){
     if(!this.popup)return;
