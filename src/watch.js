@@ -130,6 +130,14 @@ class WatchSession {
     const columns=this.columns.getBoundingClientRect(),primary=this.primary.parentElement.getBoundingClientRect();
     this.primary.style.setProperty('--peekturn-center-offset',`${(columns.left+columns.right-primary.left-primary.right)/2}px`);
   }
+  // Layout settles after the first frame (fonts, panel height), so centre again once it has.
+  settleCenter() {
+    if(this.centerFrame)return;
+    this.centerFrame=requestAnimationFrame(()=>{this.centerFrame=requestAnimationFrame(()=>{
+      this.centerFrame=0;
+      if(this.alive&&this.following)this.scrollActive();
+    });});
+  }
   setFollowing(enabled){
     this.following=enabled;this.followButton.setAttribute('aria-pressed',String(enabled));
     this.followButton.title=enabled?'Following playback':'Follow playback';
@@ -203,7 +211,7 @@ class WatchSession {
       const seek=button(timestamp(cue.startMs),()=>{this.closeLookup();this.video.currentTime=cue.startMs/1000;this.sync();this.resumeFollowing();},`Seek to ${timestamp(cue.startMs)}`);seek.className='timestamp';
       const text=element('p');this.fillWords(text,cue,index);row.append(seek,text);fragment.append(row);this.rows.push(row);
     });
-    this.list.append(fragment);this.updateListSpace();this.sync();
+    this.list.append(fragment);this.updateListSpace();this.sync();this.settleCenter();
     this.updateStatus();if(settings.merge&&!this.merged&&!this.merging&&!this.mergeError&&this.raw.length)void this.merge();
   }
   updateStatus() {
@@ -262,6 +270,7 @@ class WatchSession {
     if(this.list.style.paddingBlock===pad)return;
     this.list.style.paddingBlock=pad;
     this.listScrollTop=this.list.scrollTop;
+    this.settleCenter();
   }
   positionLookup(){
     if(!this.popup)return;
@@ -357,6 +366,7 @@ class WatchSession {
     this.watch.removeAttribute('data-peekturn-dark');
     this.primary.style.removeProperty('--peekturn-center-offset');
     clearTimeout(this.followTimeout);
+    cancelAnimationFrame(this.centerFrame);
     clearTimeout(this.captionTimeout);clearTimeout(this.copyReset);this.closeLookup();this.overlay.remove();this.panelHost.remove();this.nativeStyle?.remove();
   }
 }
