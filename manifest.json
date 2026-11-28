@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Peekturn for YouTube",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Watch YouTube with complete sentence captions and contextual word explanations.",
   "permissions": ["storage", "tts"],
   "host_permissions": ["https://www.youtube.com/*", "https://api.deepseek.com/*"],
@@ -14,5 +14,5 @@
     {"matches":["https://www.youtube.com/*"],"js":["src/youtube-main.js"],"run_at":"document_start","world":"MAIN"},
     {"matches":["https://www.youtube.com/*"],"js":["src/content.js"],"css":["src/watch-page.css"],"run_at":"document_idle"}
   ],
-  "web_accessible_resources": [{"resources":["src/watch.js","src/captions.js","src/icons.js","src/watch.css"],"matches":["https://www.youtube.com/*"]}]
+  "web_accessible_resources": [{"resources":["src/watch.js","src/captions.js","src/icons.js","src/watch.css","icons/icon32.png"],"matches":["https://www.youtube.com/*"]}]
 }

@@ -136,12 +136,16 @@ class WatchSession {
     }
     if(!this.controlStyle){
       this.controlStyle=element('style');
-      this.controlStyle.textContent='.peekturn-focus-control:hover{background:#ffffff26}.peekturn-focus-control:focus-visible{outline:2px solid #fff;outline-offset:-2px}';
+      this.controlStyle.textContent='.peekturn-focus-control:hover,.peekturn-focus-control[aria-pressed="true"]{background-color:#ffffff26}.peekturn-focus-control:focus-visible{outline:2px solid #fff;outline-offset:-2px}';
       document.head.append(this.controlStyle);
     }
     const control=element('button');
     control.type='button';control.className='ytp-button peekturn-focus-control';
-    Object.assign(control.style,{width:'40px',height:'40px',flex:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'10px',border:'0',background:'transparent',backgroundImage:'none',color:'#fff',cursor:'pointer',overflow:'visible'});
+    Object.assign(control.style,{width:'40px',height:'40px',flex:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'0',border:'0',cursor:'pointer'});
+    const mark=element('img');mark.src=chrome.runtime.getURL('icons/icon32.png');
+    mark.alt='';mark.draggable=false;mark.width=22;mark.height=22;
+    mark.style.cssText='display:block;width:22px;height:22px;flex:none;pointer-events:none';
+    control.append(mark);
     control.addEventListener('click',event=>{event.stopPropagation();void this.toggleFocus();});
     this.controlObserver?.disconnect();
     this.controlObserver=new MutationObserver(()=>{
@@ -165,15 +169,6 @@ class WatchSession {
     control.setAttribute('aria-pressed',on);
     control.setAttribute('aria-label',focusView.enabled?'Exit focus mode':'Enter focus mode');
     control.title=focusView.enabled?'Exit focus mode':'Enter focus mode';
-    control.replaceChildren((()=>{
-      const glyph=icon(focusView.enabled?'minimize':'maximize');
-      // YouTube pads every .ytp-button svg for its pill layout; reset it or the glyph
-      // is padded away entirely inside our own 40px button.
-      glyph.style.cssText='display:block;width:20px;height:20px;padding:0;margin:0;box-sizing:content-box;flex:none;pointer-events:none';
-      glyph.setAttribute('fill','none');
-      glyph.setAttribute('stroke','#fff');
-      return glyph;
-    })());
   }
   centerPlayer(){
     const mode=this.watch.dataset.peekturnFocus;
@@ -291,7 +286,7 @@ class WatchSession {
   }
   updateStatus() {
     if(!this.raw.length)return;
-    if(this.merged){const count=this.cues.length;this.setStatus(String(count),`${count} sentences${this.mergeCacheUnavailable?' · not cached':''}`);return;}
+    if(settings.merge&&this.merged){this.setStatus(this.mergeCacheUnavailable?'Sentences not cached':'');return;}
     this.setStatus(!settings.merge?'Original captions':this.mergeError?`${this.mergeError} Original captions shown.`:this.merging?'Merging sentences… Original captions shown.':'Preparing sentence captions…');
   }
   async merge() {
