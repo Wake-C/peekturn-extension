@@ -141,7 +141,7 @@ class WatchSession {
     }
     const control=element('button');
     control.type='button';control.className='ytp-button peekturn-focus-control';
-    Object.assign(control.style,{width:'40px',height:'40px',flex:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'10px',border:'0',background:'transparent',color:'#fff',cursor:'pointer'});
+    Object.assign(control.style,{width:'40px',height:'40px',flex:'none',display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'10px',border:'0',background:'transparent',backgroundImage:'none',color:'#fff',cursor:'pointer',overflow:'visible'});
     control.addEventListener('click',event=>{event.stopPropagation();void this.toggleFocus();});
     this.controlObserver?.disconnect();
     this.controlObserver=new MutationObserver(()=>{
@@ -165,7 +165,15 @@ class WatchSession {
     control.setAttribute('aria-pressed',on);
     control.setAttribute('aria-label',focusView.enabled?'Exit focus mode':'Enter focus mode');
     control.title=focusView.enabled?'Exit focus mode':'Enter focus mode';
-    control.replaceChildren(icon(focusView.enabled?'minimize':'maximize'));
+    control.replaceChildren((()=>{
+      const glyph=icon(focusView.enabled?'minimize':'maximize');
+      // YouTube pads every .ytp-button svg for its pill layout; reset it or the glyph
+      // is padded away entirely inside our own 40px button.
+      glyph.style.cssText='display:block;width:20px;height:20px;padding:0;margin:0;box-sizing:content-box;flex:none;pointer-events:none';
+      glyph.setAttribute('fill','none');
+      glyph.setAttribute('stroke','#fff');
+      return glyph;
+    })());
   }
   centerPlayer(){
     const mode=this.watch.dataset.peekturnFocus;
@@ -242,9 +250,10 @@ class WatchSession {
       if(this.alive)this.copyButton.disabled=!this.cues.length;
     }
   }
-  setStatus(text){
+  setStatus(text,label=text){
     this.status.textContent=text;
-    this.status.title=text;
+    this.status.title=label;
+    this.status.setAttribute('aria-label',label);
   }
   request() {
     this.requestId=crypto.randomUUID();this.setStatus('Loading English captions…');
@@ -282,7 +291,8 @@ class WatchSession {
   }
   updateStatus() {
     if(!this.raw.length)return;
-    this.setStatus(!settings.merge?'Original captions':this.merged?`${this.cues.length} sentences${this.mergeCacheUnavailable?' · not cached':''}`:this.mergeError?`${this.mergeError} Original captions shown.`:this.merging?'Merging sentences… Original captions shown.':'Preparing sentence captions…');
+    if(this.merged){const count=this.cues.length;this.setStatus(String(count),`${count} sentences${this.mergeCacheUnavailable?' · not cached':''}`);return;}
+    this.setStatus(!settings.merge?'Original captions':this.mergeError?`${this.mergeError} Original captions shown.`:this.merging?'Merging sentences… Original captions shown.':'Preparing sentence captions…');
   }
   async merge() {
     this.merging=true;this.mergeCacheUnavailable=false;const generation=this.mergeGeneration;const source=this.raw;const boundaries=[];this.updateStatus();

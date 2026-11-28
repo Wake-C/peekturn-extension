@@ -67,3 +67,9 @@ button:disabled{opacity:.6;cursor:default}
 :host([data-peekturn-focus]) .cue.active{color:var(--ink)}
 :host([data-peekturn-focus]) .cue.active .timestamp{color:var(--accent);font-weight:600}
 :host([data-peekturn-focus]) .copy-feedback.error{color:var(--peekturn-focus-error,#8a382a)}
+
+/* The panel spans the player, but the reading column stays a comfortable measure
+   centred inside it, so the header, rows and footer share one left edge. */
+:host([data-placement=below]) :is(.panel-header,.panel-footer,.transcript-list){
+  padding-inline:max(16px,calc((100% - 660px)/2));
+}
