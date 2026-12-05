@@ -64,4 +64,5 @@ try {
     if (typeof value === 'boolean') field(name).checked = value;
     else field(name).value = value;
   }
+  requestAnimationFrame(() => { document.documentElement.dataset.ready = ''; });
 } catch { show('Could not load settings.', true); }

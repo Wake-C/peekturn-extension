@@ -1,26 +1,103 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Peekturn settings</title><link rel="stylesheet" href="src/options.css"></head>
-<body><main>
-  <header><img src="icons/icon48.png" alt="" width="48" height="48"><h1>Peekturn</h1></header>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peekturn settings</title>
+<link rel="stylesheet" href="src/options.css">
+</head>
+<body>
+<main>
+  <header class="page-header">
+    <img src="icons/icon48.png" alt="" width="40" height="40">
+    <h1>Peekturn</h1>
+  </header>
   <form id="settings">
-    <section><h2>Connection</h2>
-      <label>Provider endpoint<input name="endpoint" type="url" required autocomplete="url" placeholder="https://api.deepseek.com"></label>
-      <label>Model<input name="model" required autocomplete="off"></label>
-      <label>API key<input name="apiKey" type="password" autocomplete="off" spellcheck="false"></label>
-      <button type="button" id="test" class="secondary">Test connection</button>
+    <section class="card">
+      <div class="section-head">
+        <h2>Connection</h2>
+        <button type="button" id="test" class="secondary">Test connection</button>
+      </div>
+      <div class="fields">
+        <label class="field">
+          <span>Provider endpoint</span>
+          <input name="endpoint" type="url" required autocomplete="url" placeholder="https://api.deepseek.com">
+        </label>
+        <div class="columns">
+          <label class="field">
+            <span>Model</span>
+            <input name="model" required autocomplete="off">
+          </label>
+          <label class="field">
+            <span>API key</span>
+            <input name="apiKey" type="password" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+      </div>
     </section>
-    <section><h2>Reading</h2>
-      <div class="columns"><label>Explanation language<select name="language"><option value="en">English</option><option value="zh">简体中文</option></select></label>
-      <label>Pronunciation accent<select name="accent"><option value="US">American English</option><option value="UK">British English</option></select></label></div>
-      <button type="button" id="preview" class="secondary">Preview voice</button>
-      <label class="check"><input name="autoPronounce" type="checkbox"> Automatically pronounce selections</label>
-      <label class="check"><input name="merge" type="checkbox"> Merge caption cues into sentences</label>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Reading</h2>
+        <button type="button" id="preview" class="secondary">Preview voice</button>
+      </div>
+      <div class="columns">
+        <label class="field">
+          <span>Explanation language</span>
+          <select name="language">
+            <option value="en">English</option>
+            <option value="zh">简体中文</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Pronunciation accent</span>
+          <select name="accent">
+            <option value="US">American English</option>
+            <option value="UK">British English</option>
+          </select>
+        </label>
+      </div>
+      <div class="toggles">
+        <label class="toggle-row">
+          <span>Automatically pronounce selections</span>
+          <input name="autoPronounce" class="switch" type="checkbox" role="switch">
+        </label>
+        <label class="toggle-row">
+          <span>Merge caption cues into sentences</span>
+          <input name="merge" class="switch" type="checkbox" role="switch">
+        </label>
+      </div>
     </section>
-    <details><summary>Advanced prompts</summary>
-      <label>English prompt<textarea name="promptEn" rows="7" spellcheck="false"></textarea></label><button type="button" class="secondary" data-reset="promptEn">Restore English default</button>
-      <label>Chinese prompt<textarea name="promptZh" rows="7" spellcheck="false"></textarea></label><button type="button" class="secondary" data-reset="promptZh">Restore Chinese default</button>
+
+    <details class="card prompts">
+      <summary>
+        <span>Advanced prompts</span>
+        <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="prompt-fields">
+        <div class="prompt-block">
+          <div class="prompt-head">
+            <label for="prompt-en">English prompt</label>
+            <button type="button" class="link-btn" data-reset="promptEn">Restore default</button>
+          </div>
+          <textarea id="prompt-en" name="promptEn" rows="6" spellcheck="false"></textarea>
+        </div>
+        <div class="prompt-block">
+          <div class="prompt-head">
+            <label for="prompt-zh">Chinese prompt</label>
+            <button type="button" class="link-btn" data-reset="promptZh">Restore default</button>
+          </div>
+          <textarea id="prompt-zh" name="promptZh" rows="6" spellcheck="false"></textarea>
+        </div>
+      </div>
     </details>
-    <footer><button type="submit">Save settings</button><span id="status" role="status" aria-live="polite"></span></footer>
+
+    <footer class="actions">
+      <button type="submit" class="primary">Save settings</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </footer>
   </form>
-</main><script type="module" src="src/options.js"></script></body></html>
+</main>
+<script type="module" src="src/options.js"></script>
+</body>
+</html>

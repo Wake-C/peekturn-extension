@@ -7,16 +7,51 @@
 <script src="src/popup.js" defer></script>
 </head>
 <body>
-<header><img src="icons/icon32.png" width="24" height="24" alt=""><h1>Peekturn</h1><button id="settings" type="button">Settings</button></header>
+<header>
+  <div class="brand">
+    <img src="icons/icon32.png" width="24" height="24" alt="">
+    <h1>Peekturn</h1>
+  </div>
+  <button id="settings" type="button" class="settings-btn" aria-label="Open Peekturn settings">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span>Settings</span>
+  </button>
+</header>
 <fieldset id="view" disabled>
-<legend>Watching layout</legend>
-<label class="focus"><input id="focus" type="checkbox"> Focus mode</label>
-<label for="position">Transcript</label>
-<select id="position"><option value="right">Right</option><option value="below">Below</option><option value="hidden">Hidden</option></select>
-<label class="focus"><input id="comments" type="checkbox"> Show comments in Focus mode</label>
-<label for="focus-theme">Focus background</label>
-<select id="focus-theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+  <div class="group">
+    <label class="toggle-row">
+      <span class="row-label">Video captions</span>
+      <input id="captions" class="switch" type="checkbox" role="switch">
+    </label>
+    <div class="control-block">
+      <span id="transcript-label" class="field-label">Transcript</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="transcript-label">
+        <label class="segment"><input type="radio" name="position" value="right"><span>Right</span></label>
+        <label class="segment"><input type="radio" name="position" value="below"><span>Below</span></label>
+        <label class="segment"><input type="radio" name="position" value="hidden"><span>Hidden</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="group focus-group" id="focus-group">
+    <label class="toggle-row">
+      <span class="row-label">Focus mode</span>
+      <input id="focus" class="switch" type="checkbox" role="switch">
+    </label>
+    <div class="focus-options">
+      <div class="control-block">
+        <span id="theme-label" class="field-label">Focus background</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+          <label class="segment"><input type="radio" name="focusTheme" value="light"><span>Light</span></label>
+          <label class="segment"><input type="radio" name="focusTheme" value="dark"><span>Dark</span></label>
+        </div>
+      </div>
+      <label class="toggle-row">
+        <span class="row-label">Show comments</span>
+        <input id="comments" class="switch" type="checkbox" role="switch">
+      </label>
+    </div>
+  </div>
 </fieldset>
-<p id="status" role="status">Loading saved layout…</p>
+<p id="status" role="status">Loading…</p>
 </body>
 </html>

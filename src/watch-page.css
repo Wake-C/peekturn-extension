@@ -11,12 +11,15 @@ ytd-watch-flexy[data-peekturn-dark] {
 }
 
 ytd-watch-flexy[data-peekturn-dark] {
-  --peekturn-focus-ink: #f1f1f1;
-  --peekturn-focus-muted: #b3b3b3;
-  --peekturn-focus-line: #303030;
-  --peekturn-focus-accent: #c6e3be;
-  --peekturn-focus-tint: #263028;
-  --peekturn-focus-error: #ffb4a0;
+  --peekturn-focus-ink: #f0f2ee;
+  --peekturn-focus-muted: #9ca59e;
+  --peekturn-focus-line: #232824;
+  --peekturn-focus-line-strong: #363e38;
+  --peekturn-focus-surface: #151916;
+  --peekturn-focus-accent: #8dc89c;
+  --peekturn-focus-tint: #1c2e22;
+  --peekturn-focus-tint-strong: #28402f;
+  --peekturn-focus-error: #f29a8d;
   --peekturn-focus-scheme: dark;
 }
 

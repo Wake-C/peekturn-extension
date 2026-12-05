@@ -61,3 +61,79 @@ test('waits for verified request after an early empty native response',async()=>
   assert.equal(result.cues[0]?.text,'A complete sentence.');
   assert.deepEqual(requests,[early,verified]);
 });
+
+test('does not force YouTube captions on when CC is off and direct track succeeds',async()=>{
+  const listeners=new Map(),setOptionCalls=[];
+  let publish;
+  const result=new Promise(resolve=>publish=resolve);
+  const track={languageCode:'en',baseUrl:`https://www.youtube.com/api/timedtext?v=${videoId}&lang=en`};
+  const ccButton={getAttribute:name=>name==='aria-pressed'?'false':null,addEventListener(){},removeEventListener(){}};
+  const player={
+    dataset:{},
+    querySelector:sel=>sel==='.ytp-subtitles-button'?ccButton:null,
+    getPlayerResponse:()=>({videoDetails:{videoId},captions:{playerCaptionsTracklistRenderer:{captionTracks:[track]}}}),
+    loadModule(){setOptionCalls.push(['loadModule']);},
+    getOption:(_,opt)=>opt==='track'?{}:[{languageCode:'en',id:'en',vss_id:'.en'}],
+    setOption(module,option,value){setOptionCalls.push([option,value]);}
+  };
+  const context={URL,AbortSignal,Map,WeakSet,console,location:{pathname:'/watch',href:`https://www.youtube.com/watch?v=${videoId}`,origin:'https://www.youtube.com'},
+    document:{getElementById:()=>player,querySelector:()=>null,addEventListener:(name,fn)=>listeners.set(name,fn),dispatchEvent:event=>publish(event.detail)},
+    window:{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},
+    PerformanceObserver:class{observe(){}},performance:{getEntriesByType:()=>[]},
+    setTimeout:fn=>{fn();return 1;},
+    fetch:async url=>({ok:true,url,text:async()=>JSON.stringify({events:[{tStartMs:500,dDurationMs:1500,segs:[{utf8:'Burned-in subtitle video.'}]}]})})
+  };
+  vm.runInNewContext(source,context);
+  await listeners.get('peekturn:request')({detail:{videoId,requestId:'cc-off-direct'}});
+  const out=JSON.parse(JSON.stringify(await result));
+  assert.equal(out.error,undefined);
+  assert.equal(out.cues[0]?.text,'Burned-in subtitle video.');
+  assert.deepEqual(setOptionCalls,[]);
+});
+
+test('restores YouTube CC back to off after probing when CC started off',async()=>{
+  const listeners=new Map(),setOptionCalls=[];
+  let publish,observe,pressed='false',probedFlagDuringTrack=null,unloaded=false;
+  const nativeUrl=`https://www.youtube.com/api/timedtext?v=${videoId}&lang=en&fmt=json3&pot=probed`;
+  const nativeEntry={name:nativeUrl,initiatorType:'xmlhttprequest'};
+  const result=new Promise(resolve=>publish=resolve);
+  const track={languageCode:'en',baseUrl:`https://www.youtube.com/api/timedtext?v=${videoId}&lang=en`};
+  const ccButton={getAttribute:name=>name==='aria-pressed'?pressed:null,addEventListener(){},removeEventListener(){}};
+  const player={
+    dataset:{},
+    querySelector:sel=>sel==='.ytp-subtitles-button'?ccButton:null,
+    getPlayerResponse:()=>({videoDetails:{videoId},captions:{playerCaptionsTracklistRenderer:{captionTracks:[track]}}}),
+    loadModule(){},
+    unloadModule(){unloaded=true;pressed='false';},
+    getOption:(_,opt)=>opt==='track'?{}:[{languageCode:'en',id:'en',vss_id:'.en'}],
+    setOption(module,option,value){
+      setOptionCalls.push([option,value]);
+      if(option==='track'){
+        if(value&&value.id==='en'){probedFlagDuringTrack=player.dataset.peekturnCaptionProbe;pressed='true';}
+        else{pressed='false';}
+      }
+      if(option==='reload')observe({getEntries:()=>[nativeEntry]});
+    }
+  };
+  const context={URL,AbortSignal,Map,WeakSet,console,location:{pathname:'/watch',href:`https://www.youtube.com/watch?v=${videoId}`,origin:'https://www.youtube.com'},
+    document:{getElementById:()=>player,querySelector:()=>null,addEventListener:(name,fn)=>listeners.set(name,fn),dispatchEvent:event=>publish(event.detail)},
+    window:{},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},
+    PerformanceObserver:class{constructor(cb){observe=cb;}observe(){}},performance:{getEntriesByType:()=>[]},
+    setTimeout:fn=>{fn();return 1;},
+    fetch:async url=>({ok:true,url,text:async()=>url===nativeUrl?JSON.stringify({events:[{tStartMs:1000,dDurationMs:2000,segs:[{utf8:'Probed caption.'}]}]}):''})
+  };
+  vm.runInNewContext(source,context);
+  await listeners.get('peekturn:request')({detail:{videoId,requestId:'cc-off-probe'}});
+  const out=JSON.parse(JSON.stringify(await result));
+  assert.equal(out.cues[0]?.text,'Probed caption.');
+  assert.equal(probedFlagDuringTrack,'1');
+  assert.equal(pressed,'false');
+  assert.equal(player.dataset.peekturnCaptionProbe,undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(setOptionCalls.at(-1))),['track',{}]);
+  assert.equal(unloaded,false);
+  // Explicit peekturn:cc-set toggle works in both directions.
+  listeners.get('peekturn:cc-set')({detail:{videoId,enabled:true}});
+  assert.equal(pressed,'true');
+  listeners.get('peekturn:cc-set')({detail:{videoId,enabled:false}});
+  assert.equal(pressed,'false');
+});

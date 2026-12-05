@@ -27,9 +27,9 @@ test('saved watching preferences reach open videos and are restored by a fresh s
   try {
     await import('../src/background.js');
     const send = (sender,message) => new Promise(resolve=>receive(message,sender,resolve));
-    assert.deepEqual((await send(popup,{type:'view:get'})).view,{enabled:false,position:'right',comments:false,focusTheme:'light'});
+    assert.deepEqual((await send(popup,{type:'view:get'})).view,{enabled:false,position:'right',comments:false,focusTheme:'light',captions:true});
     const changed = new Promise(resolve=>{broadcast=resolve;});
-    const choice = {enabled:true,position:'below',comments:true,focusTheme:'dark'};
+    const choice = {enabled:true,position:'below',comments:true,focusTheme:'dark',captions:false};
     assert.deepEqual((await send(popup,{type:'view:set',...choice})).view,choice);
     assert.deepEqual(await changed,{tab:1,message:{type:'view:changed',view:choice}});
     assert.equal((await send(youtube,{type:'view:set',position:'hidden'})).ok,false);
@@ -39,8 +39,11 @@ test('saved watching preferences reach open videos and are restored by a fresh s
     assert.deepEqual((await send(popup,{type:'view:set',comments:false})).view,{...choice,comments:false});
     assert.deepEqual((await send(popup,{type:'view:set',focusTheme:'light'})).view,{...choice,comments:false,focusTheme:'light'});
     assert.deepEqual((await send(youtube,{type:'view:set',enabled:false})).view,{...choice,comments:false,focusTheme:'light',enabled:false});
+    assert.deepEqual((await send(youtube,{type:'view:set',captions:true})).view,{...choice,comments:false,focusTheme:'light',enabled:false,captions:true});
     assert.equal((await send(youtube,{type:'view:set',comments:true})).ok,false);
     assert.equal((await send(youtube,{type:'view:set',enabled:'yes'})).ok,false);
+    assert.equal((await send(youtube,{type:'view:set',captions:'no'})).ok,false);
+    assert.equal((await send(youtube,{type:'view:set'})).ok,false);
   } finally {
     delete globalThis.chrome;
   }

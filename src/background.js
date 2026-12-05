@@ -5,7 +5,7 @@ import { createMergeCache } from './merge-cache.js';
 // The API key must never be readable through chrome.storage from a content script.
 const storageReady = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const mergeCache = createMergeCache({ storage: chrome.storage.local });
-const WATCH_VIEW = {enabled:false, position:'right', comments:false, focusTheme:'light'};
+const WATCH_VIEW = {enabled:false, position:'right', comments:false, focusTheme:'light', captions:true};
 
 function senderKind(sender) {
   if (sender.id !== chrome.runtime.id || !sender.url) return null;
@@ -34,9 +34,17 @@ async function handle(message, sender) {
   await storageReady;
   if (message.type === 'view:get' && kind === 'popup') return { ok: true, view: await chrome.storage.local.get(WATCH_VIEW) };
   if (message.type === 'view:set' && (kind === 'popup' || kind === 'youtube')) {
-    if (kind === 'youtube' && (typeof message.enabled !== 'boolean' || ['comments', 'position', 'focusTheme'].some(key => key in message))) throw new Error('Unauthorized request.');
+    if (kind === 'youtube') {
+      const forbidden = ['comments', 'position', 'focusTheme'].some(key => key in message);
+      const hasEnabled = 'enabled' in message;
+      const hasCaptions = 'captions' in message;
+      const validEnabled = !hasEnabled || typeof message.enabled === 'boolean';
+      const validCaptions = !hasCaptions || typeof message.captions === 'boolean';
+      if (forbidden || (!hasEnabled && !hasCaptions) || !validEnabled || !validCaptions) throw new Error('Unauthorized request.');
+    }
     const patch = {};
     if (typeof message.enabled === 'boolean') patch.enabled = message.enabled;
+    if (typeof message.captions === 'boolean') patch.captions = message.captions;
     if (kind === 'popup') {
       if (typeof message.comments === 'boolean') patch.comments = message.comments;
       if (['right', 'below', 'hidden'].includes(message.position)) patch.position = message.position;
@@ -47,8 +55,8 @@ async function handle(message, sender) {
   }
   if (message.type === 'settings:get') {
     const stored = await chrome.storage.local.get({...DEFAULTS, ...WATCH_VIEW});
-    const {enabled, position, comments, focusTheme} = stored;
-    return { ok: true, settings: publicSettings(stored), view: {enabled, position, comments, focusTheme} };
+    const {enabled, position, comments, focusTheme, captions} = stored;
+    return { ok: true, settings: publicSettings(stored), view: {enabled, position, comments, focusTheme, captions} };
   }
   if (message.type === 'speech:stop') { chrome.tts.stop(); return { ok: true }; }
   if (message.type === 'speak') { await speak(message.text, message.accent); return { ok: true }; }

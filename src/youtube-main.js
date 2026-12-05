@@ -59,30 +59,42 @@
   };
   new PerformanceObserver(list => list.getEntries().forEach(rememberRequest))
     .observe({ type: 'resource', buffered: true });
-  async function nativeCaptions(videoId, track) {
-    performance.getEntriesByType('resource').forEach(rememberRequest);
-    if (!nativeRequests.has(videoId) && track) {
-      const player = document.getElementById('movie_player');
-      try {
-        player?.loadModule?.('captions');
-        // Player tracks carry internal IDs needed for verified requests; server captionTracks do not.
-        let nativeTrack;
-        for (let i = 0; i < 24 && !nativeTrack; i++) {
-          if (currentId() !== videoId) return [];
-          nativeTrack = player?.getOption?.('captions', 'tracklist')
-            ?.find(item => /^en(?:-|$)/i.test(item.languageCode || ''));
-          if (!nativeTrack) await new Promise(resolve => setTimeout(resolve, 250));
-        }
+  const isCcOff = () => {
+    const player = document.getElementById('movie_player');
+    const button = player?.querySelector?.('.ytp-subtitles-button');
+    if (button) return button.getAttribute('aria-pressed') === 'false';
+    try {
+      const track = player?.getOption?.('captions', 'track');
+      if (track && typeof track === 'object' && !Array.isArray(track) && !track.languageCode && !track.vss_id) return true;
+    } catch { /* Player may not expose track option yet. */ }
+    return false;
+  };
+  const setPlayerCaptions = (player, enabled) => {
+    if (!player) return;
+    try {
+      if (enabled) {
+        player.loadModule?.('captions');
+        const nativeTrack = player.getOption?.('captions', 'tracklist')
+          ?.find(item => /^en(?:-|$)/i.test(item.languageCode || ''));
         if (nativeTrack) {
-          player.setOption('captions', 'track', nativeTrack);
-          player.setOption('captions', 'reload', true);
+          player.setOption?.('captions', 'track', nativeTrack);
+        } else {
+          const button = player.querySelector?.('.ytp-subtitles-button');
+          if (button && button.getAttribute('aria-pressed') === 'false') button.click();
         }
-      } catch { /* The player may still be initializing. */ }
-    }
+      } else {
+        player.setOption?.('captions', 'track', {});
+        const button = player.querySelector?.('.ytp-subtitles-button');
+        if (button && button.getAttribute('aria-pressed') === 'true') player.unloadModule?.('captions');
+      }
+    } catch { /* Player may still be initializing. */ }
+  };
+  async function fetchRecordedNative(videoId, maxAttempts = 1) {
+    performance.getEntriesByType('resource').forEach(rememberRequest);
     const attempted = new Set();
     // A native request can finish empty before YouTube obtains verification. Wait for its
     // subsequent request, but never retry the same signed URL or retain it beyond this video.
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < maxAttempts; i++) {
       if (currentId() !== videoId) return [];
       const url = nativeRequests.get(videoId);
       if (url && !attempted.has(url)) {
@@ -101,9 +113,50 @@
           }
         } catch { /* A newer native request can replace an expired or incomplete one. */ }
       }
-      await new Promise(resolve => setTimeout(resolve, 250));
+      if (i + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, 250));
     }
     return [];
+  }
+  async function nativeCaptions(videoId, track, { restoreOff = false } = {}) {
+    performance.getEntriesByType('resource').forEach(rememberRequest);
+    const player = document.getElementById('movie_player');
+    const ccButton = player?.querySelector?.('.ytp-subtitles-button');
+    let probed = false;
+    let userToggledCc = false;
+    const onUserCcClick = event => { if (event?.isTrusted !== false) userToggledCc = true; };
+    try {
+      if (!nativeRequests.has(videoId) && track) {
+        if (restoreOff) {
+          if (player?.dataset) player.dataset.peekturnCaptionProbe = '1';
+          ccButton?.addEventListener?.('click', onUserCcClick, { capture: true });
+        }
+        try {
+          player?.loadModule?.('captions');
+          // Player tracks carry internal IDs needed for verified requests; server captionTracks do not.
+          let nativeTrack;
+          for (let i = 0; i < 24 && !nativeTrack; i++) {
+            if (currentId() !== videoId) return [];
+            nativeTrack = player?.getOption?.('captions', 'tracklist')
+              ?.find(item => /^en(?:-|$)/i.test(item.languageCode || ''));
+            if (!nativeTrack) await new Promise(resolve => setTimeout(resolve, 250));
+          }
+          if (nativeTrack) {
+            probed = true;
+            player.setOption('captions', 'track', nativeTrack);
+            player.setOption('captions', 'reload', true);
+          }
+        } catch { /* The player may still be initializing. */ }
+      }
+      return await fetchRecordedNative(videoId, 32);
+    } finally {
+      ccButton?.removeEventListener?.('click', onUserCcClick, { capture: true });
+      if (restoreOff && probed && !userToggledCc) {
+        setPlayerCaptions(player, false);
+      }
+      if (restoreOff && player?.dataset) {
+        setTimeout(() => { delete player.dataset.peekturnCaptionProbe; }, 0);
+      }
+    }
   }
   const playerResponse = videoId => {
     const player = document.getElementById('movie_player');
@@ -188,20 +241,7 @@
     } catch { return []; }
   }
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-  async function acquire(videoId) {
-    let response;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (currentId() !== videoId) throw new Error('Video changed');
-      response = playerResponse(videoId);
-      if (response?.captions?.playerCaptionsTracklistRenderer?.captionTracks?.length) break;
-      await sleep(250);
-    }
-    const trackList = response?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-    const tracks = Array.isArray(trackList) ? trackList : [];
-    const english = tracks.filter(track => typeof track.languageCode === 'string' && /^en(?:-|$)/i.test(track.languageCode));
-    english.sort((a, b) => (a.kind === 'asr') - (b.kind === 'asr'));
-    const native = await nativeCaptions(videoId, english[0]);
-    if (native.length) return native;
+  async function directTrackCues(english) {
     for (const track of english) {
       const url = validUrl(track.baseUrl);
       if (!url) continue;
@@ -219,10 +259,45 @@
         } catch { /* Try the next available format or English track. */ }
       }
     }
+    return [];
+  }
+  async function acquire(videoId) {
+    let response;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (currentId() !== videoId) throw new Error('Video changed');
+      response = playerResponse(videoId);
+      if (response?.captions?.playerCaptionsTracklistRenderer?.captionTracks?.length) break;
+      await sleep(250);
+    }
+    const trackList = response?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+    const tracks = Array.isArray(trackList) ? trackList : [];
+    const english = tracks.filter(track => typeof track.languageCode === 'string' && /^en(?:-|$)/i.test(track.languageCode));
+    english.sort((a, b) => (a.kind === 'asr') - (b.kind === 'asr'));
+    if (isCcOff()) {
+      // Respect CC off: try non-intrusive sources first; if a player probe is needed, restore CC off afterward.
+      const recorded = await fetchRecordedNative(videoId, 1);
+      if (recorded.length) return recorded;
+      const transcript = await transcriptFallback(videoId, tracks);
+      if (transcript.length) return transcript;
+      const direct = await directTrackCues(english);
+      if (direct.length) return direct;
+      const probed = await nativeCaptions(videoId, english[0], { restoreOff: true });
+      if (probed.length) return probed;
+      throw new Error('Could not retrieve English captions');
+    }
+    const native = await nativeCaptions(videoId, english[0]);
+    if (native.length) return native;
+    const direct = await directTrackCues(english);
+    if (direct.length) return direct;
     const transcript = await transcriptFallback(videoId, tracks);
     if (transcript.length) return transcript;
     throw new Error('Could not retrieve English captions');
   }
+  document.addEventListener('peekturn:cc-set', event => {
+    const { videoId, enabled } = event.detail || {};
+    if (typeof videoId !== 'string' || typeof enabled !== 'boolean' || currentId() !== videoId) return;
+    setPlayerCaptions(document.getElementById('movie_player'), enabled);
+  });
   document.addEventListener('peekturn:request', async event => {
     const { videoId, requestId } = event.detail || {};
     if (typeof videoId !== 'string' || !/^[\w-]{11}$/.test(videoId) ||
