@@ -457,18 +457,60 @@ class WatchSession {
     if(!this.popup||!this.lookupAnchor)return;
     const {trigger}=this.lookupAnchor;
     if(trigger.isConnected&&trigger.getClientRects().length)this.lookupAnchor.rect=trigger.getBoundingClientRect();
-    const {left,top,bottom}=this.lookupAnchor.rect;
+    const {left,right,top,bottom}=this.lookupAnchor.rect;
     const {clientWidth:width,clientHeight:height}=document.documentElement;
     const inset=12,gap=8;
-    const below=Math.min(height-inset,Math.max(inset,bottom+gap));
-    const above=Math.min(height-inset,Math.max(inset,top-gap));
-    const roomBelow=height-inset-below,roomAbove=above-inset;
-    const placeAbove=roomBelow<320&&roomAbove>roomBelow;
+    const viewportRoom=Math.max(160,height-inset*2);
     const style=this.popup.style;
-    style.left=`${Math.max(inset,Math.min(left,width-inset-this.popup.offsetWidth))}px`;
-    style.top=placeAbove?'auto':`${below}px`;
-    style.bottom=placeAbove?`${height-above}px`:'auto';
-    style.maxHeight=`${Math.min(480,placeAbove?roomAbove:roomBelow)}px`;
+    // Measure natural card height without artificial caps before choosing placement.
+    style.maxHeight=`${viewportRoom}px`;
+    const popupWidth=this.popup.offsetWidth;
+    const naturalHeight=Math.min(this.popup.scrollHeight||this.popup.offsetHeight,viewportRoom);
+    const belowTop=Math.min(height-inset,Math.max(inset,bottom+gap));
+    const aboveBottom=Math.min(height-inset,Math.max(inset,top-gap));
+    const roomBelow=Math.max(0,height-inset-belowTop);
+    const roomAbove=Math.max(0,aboveBottom-inset);
+    const fromCaption=Boolean(this.lookupAnchor.fromCaption);
+    let minLeft=inset,maxLeft=width-inset-popupWidth,preferredLeft=left;
+    if(fromCaption&&this.player?.isConnected){
+      const playerBox=this.player.getBoundingClientRect();
+      preferredLeft=(left+right)/2-popupWidth/2;
+      if(playerBox.width>=popupWidth+inset*2){
+        minLeft=Math.max(inset,playerBox.left+inset);
+        maxLeft=Math.min(width-inset-popupWidth,playerBox.right-inset-popupWidth);
+      }
+    }
+    style.left=`${Math.max(minLeft,Math.min(preferredLeft,Math.max(minLeft,maxLeft)))}px`;
+    if(fromCaption){
+      if(roomAbove>=naturalHeight){
+        style.top='auto';
+        style.bottom=`${height-aboveBottom}px`;
+        style.maxHeight=`${roomAbove}px`;
+      }else if(roomBelow>=naturalHeight){
+        style.top=`${belowTop}px`;
+        style.bottom='auto';
+        style.maxHeight=`${roomBelow}px`;
+      }else{
+        const clampedTop=Math.max(inset,Math.min(aboveBottom-naturalHeight,height-inset-naturalHeight));
+        style.top=`${clampedTop}px`;
+        style.bottom='auto';
+        style.maxHeight=`${viewportRoom}px`;
+      }
+    }else if(roomBelow>=naturalHeight){
+      style.top=`${belowTop}px`;
+      style.bottom='auto';
+      style.maxHeight=`${roomBelow}px`;
+    }else if(roomAbove>=naturalHeight){
+      style.top='auto';
+      style.bottom=`${height-aboveBottom}px`;
+      style.maxHeight=`${roomAbove}px`;
+    }else{
+      const preferredTop=roomAbove>=roomBelow?aboveBottom-naturalHeight:belowTop;
+      const clampedTop=Math.max(inset,Math.min(preferredTop,height-inset-naturalHeight));
+      style.top=`${clampedTop}px`;
+      style.bottom='auto';
+      style.maxHeight=`${viewportRoom}px`;
+    }
   }
   closeLookup() {
     this.speechGeneration=(this.speechGeneration||0)+1;this.speakingText=null;
@@ -501,10 +543,17 @@ class WatchSession {
     for(const root of [this.root,this.panelRoot])root.querySelectorAll(`.word[data-cue="${index}"][data-offset="${offset}"]`).forEach(n=>n.classList.add('selected'));
     const popup=element('section','explanation');popup.setAttribute('role','dialog');popup.setAttribute('aria-label',`Explain ${word}`);
     popup.setAttribute('popover','manual');popup.tabIndex=-1;
-    const head=element('header','explanation-header');const term=element('h2','',word);
+    const head=element('header','explanation-header');
+    const titleGroup=element('div','explanation-title');
+    const term=element('h2','',word);
+    const phonetic=element('p','phonetic','');
+    titleGroup.append(term,phonetic);
+    const headActions=element('div','explanation-actions');
     const speak=this.speechButton(word,'Pronounce word');
     const close=iconButton('close','Close explanation',()=>{this.closeLookup();(trigger.isConnected?trigger:this.overlay).focus({preventScroll:true});});
-    head.append(term,speak,close);const body=element('div','explanation-body');body.append(element('p','loading','Explaining in context…'));
+    headActions.append(speak,close);
+    head.append(titleGroup,headActions);
+    const body=element('div','explanation-body');body.append(element('p','loading','Explaining in context…'));
     const foot=element('footer','explanation-footer');
     const replay=button('',()=>{this.closeLookup();this.video.currentTime=cue.startMs/1000;void this.video.play().catch(()=>{});},'Replay sentence');
     replay.className='action-button';replay.append(icon('replay'),element('span','','Replay'));
@@ -520,19 +569,19 @@ class WatchSession {
     }
     const speechStatus=element('div','speech-status');speechStatus.setAttribute('role','status');
     popup.append(head,body,speechStatus,foot);this.popup=popup;
-    this.lookupAnchor={trigger,rect:trigger.getBoundingClientRect()};
+    this.lookupAnchor={trigger,rect:trigger.getBoundingClientRect(),fromCaption:this.caption.contains(trigger)};
     this.root.append(popup);popup.showPopover();this.positionLookup();popup.focus({preventScroll:true});
     if(settings.autoPronounce)void this.pronounce(word);
     const allBefore=cue.text.slice(0,offset),allAfter=cue.text.slice(offset+word.length);
     const answer=await send({type:'explain',context:{selection:word,before:allBefore,after:allAfter,sourceTitle:document.querySelector('h1.ytd-watch-metadata')?.textContent?.trim()||document.title,sectionTitle:timestamp(cue.startMs)}});
     if(!this.alive||generation!==this.lookupGeneration)return;
     body.replaceChildren();
-    if(!answer?.ok){body.append(element('p','error',answer?.error||'Could not explain this word.'),button('Try again',()=>this.lookup(word,cue,index,offset,trigger)));return;}
+    if(!answer?.ok){body.append(element('p','error',answer?.error||'Could not explain this word.'),button('Try again',()=>this.lookup(word,cue,index,offset,trigger)));this.positionLookup();return;}
     const a=answer.answer;term.textContent=a.term||word;
-    const phonetic=element('p','phonetic',[settings.accent==='UK'?a.ukIpa:a.usIpa,a.partOfSpeech].filter(Boolean).join(' · '));
+    phonetic.textContent=[settings.accent==='UK'?a.ukIpa:a.usIpa,a.partOfSpeech].filter(Boolean).join(' · ');
     const meaning=element('p','meaning',a.meaning);meaning.lang=settings.language==='zh'?'zh-CN':'en';
     const chinese=settings.language==='zh';
-    body.append(phonetic,meaning,element('h3','section-label',chinese?'语境':'Context'),element('p','context',a.context));
+    body.append(meaning,element('h3','section-label',chinese?'语境':'Context'),element('p','context',a.context));
     const examples=element('section','examples');examples.append(element('h3','section-label',chinese?'例句':'Examples'));
     for(const example of a.examples||[]){
       const row=element('div','example'),text=element('div','example-text');text.append(element('p','',example.text));
@@ -540,7 +589,23 @@ class WatchSession {
       row.append(text,this.speechButton(example.text,'Pronounce example'));examples.append(row);
     }
     body.append(examples);
-    if(a.synonyms||a.antonyms){const relations=element('div','relations');if(a.synonyms)relations.append(element('p','',`${chinese?'近义词':'Synonyms'}: ${a.synonyms}`));if(a.antonyms)relations.append(element('p','',`${chinese?'反义词':'Antonyms'}: ${a.antonyms}`));body.append(relations);}
+    if(a.synonyms||a.antonyms){
+      const relations=element('div','relations');
+      const appendRelation=(label,raw)=>{
+        const items=String(raw).split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+        if(!items.length)return;
+        const row=element('div','relation-row');
+        row.append(element('span','relation-label',label));
+        const chips=element('div','relation-chips');
+        for(const item of items)chips.append(element('span','relation-chip',item));
+        row.append(chips);
+        relations.append(row);
+      };
+      if(a.synonyms)appendRelation(chinese?'近义词':'Synonyms',a.synonyms);
+      if(a.antonyms)appendRelation(chinese?'反义词':'Antonyms',a.antonyms);
+      if(relations.children.length)body.append(relations);
+    }
+    this.positionLookup();
   }
   speechButton(text,label){
     const control=iconButton('speaker',label,()=>this.pronounce(text));control.classList.add('speech-button');

@@ -271,8 +271,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   inset: auto;
   margin: 0;
   padding: 0;
-  width: 372px;
-  max-width: calc(100% - 24px);
+  width: min(560px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
   flex-direction: column;
   background: var(--paper);
   color: var(--ink);
@@ -280,7 +280,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   border-radius: 16px;
   box-shadow: var(--popover-shadow);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.44;
   text-align: left;
   text-shadow: none;
   overflow: hidden;
@@ -292,25 +292,40 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 .explanation-header {
   display: flex;
-  gap: 2px;
+  gap: 10px;
   align-items: center;
-  padding: 14px 10px 4px 18px;
+  padding: 10px 12px 6px 20px;
+  flex: none;
+}
+
+.explanation-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.explanation-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   flex: none;
 }
 
 .explanation-header h2 {
-  font: 500 22px/1.25 "Iowan Old Style", "New York", Georgia, "Songti SC", serif;
+  font: 500 21px/1.2 "Iowan Old Style", "New York", Georgia, "Songti SC", serif;
   letter-spacing: -0.015em;
-  margin: 0 auto 0 0;
+  margin: 0;
   overflow-wrap: anywhere;
-  min-width: 0;
   color: var(--ink);
 }
 
 .explanation-body {
-  overflow: auto;
+  overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 18px 14px;
+  padding: 0 20px 9px;
   min-height: 0;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -320,37 +335,38 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 .explanation .phonetic {
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--muted);
-  margin: 2px 0 12px;
 }
 
+.explanation .phonetic:empty { display: none; }
+
 .meaning {
-  font: 16.5px/1.52 "Iowan Old Style", "New York", Georgia, "Songti SC", "Noto Serif SC", serif;
+  font: 15.5px/1.44 "Iowan Old Style", "New York", Georgia, "Songti SC", "Noto Serif SC", serif;
   color: var(--ink);
 }
 
-.meaning:lang(zh-CN) { line-height: 1.65; }
+.meaning:lang(zh-CN) { line-height: 1.54; }
 
 .section-label {
-  font: 600 11px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  font: 600 10.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent);
-  margin: 14px 0 5px;
+  margin: 8px 0 3px;
 }
 
 .context {
   font-size: 13.5px;
-  line-height: 1.56;
+  line-height: 1.44;
   color: var(--ink);
 }
 
 .example {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 7px 0;
+  gap: 10px;
+  padding: 4px 0;
 }
 
 .example + .example { border-top: 1px solid var(--line); }
@@ -358,36 +374,74 @@ button:disabled { opacity: 0.45; cursor: default; }
 .example-text {
   min-width: 0;
   flex: 1;
-  padding-top: 3px;
+  padding-top: 1px;
 }
 
 .example-text > p:first-child {
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--ink);
 }
 
 .example .translation {
-  font-size: 12.5px;
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 1px;
 }
 
 .example .icon-button {
-  margin-right: -6px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 5px;
+  margin-right: -4px;
+}
+
+.example .icon-button svg {
+  width: 15px;
+  height: 15px;
 }
 
 .relations {
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--muted);
-  margin-top: 10px;
-  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 7px;
   border-top: 1px solid var(--line);
 }
 
-.relations p + p { margin-top: 4px; }
+.relation-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.relation-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 60px;
+  flex: none;
+}
+
+.relation-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.relation-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.38;
+}
 
 .explanation-footer {
   flex: none;
@@ -395,7 +449,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
-  padding: 9px 12px;
+  padding: 6px 14px;
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
@@ -405,7 +459,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
+  min-height: 32px;
   padding: 0 13px;
   border-radius: 9px;
   font-size: 13px;
@@ -469,7 +524,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 850px) {
   .panel { height: 65vh; min-height: 300px; }
   .caption { font-size: 18px; bottom: 52px; }
-  .explanation { width: 320px; }
+  .explanation { width: calc(100vw - 24px); }
   .explanation-header h2 { font-size: 20px; }
 }
 

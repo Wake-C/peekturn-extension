@@ -218,6 +218,9 @@ function createDom({ initialCc = 'true', initialView = { enabled: false, positio
         if (!winListeners.has(type)) winListeners.set(type, new Set());
         winListeners.get(type).add(fn);
       },
+      dispatchEvent: event => {
+        for (const fn of winListeners.get(event.type) || []) fn(event);
+      },
     },
     CustomEvent: class { constructor(type, opts = {}) { this.type = type; this.detail = opts.detail; } },
     Event: class { constructor(type) { this.type = type; } },
@@ -244,6 +247,25 @@ function createDom({ initialCc = 'true', initialView = { enabled: false, positio
             Object.assign(viewState, msg);
             delete viewState.type;
             return { ok: true, view: { ...viewState } };
+          }
+          if (msg.type === 'explain') {
+            return {
+              ok: true,
+              answer: {
+                term: 'connecting the dots',
+                ukIpa: '/kəˈnektɪŋ ðə dɒts/',
+                usIpa: '/kəˈnektɪŋ ðə dɑːts/',
+                partOfSpeech: 'idiom',
+                meaning: 'Understanding how separate events fit together.',
+                context: 'Links his early experiences together.',
+                examples: [
+                  { text: 'Looking back, I started connecting the dots.', translation: '回过头看，我开始把这些经历串联起来。' },
+                  { text: 'They spent weeks connecting the dots.', translation: '他们花了几周时间把线索联系起来。' },
+                ],
+                synonyms: 'putting the pieces together, seeing the bigger picture',
+                antonyms: 'missing the connection',
+              },
+            };
           }
           return { ok: true };
         },
@@ -393,6 +415,39 @@ test('keeps overlay hidden on fresh load when saved Peekturn captions preference
     assert.equal(h.viewState.captions, true);
     assert.equal(caption.hidden, false);
     assert.equal(caption.textContent, 'First test sentence.');
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('positions rich explanation popover above bottom captions without artificial height cap and renders relation chips', async () => {
+  const h = await loadWatch({ initialCc: 'true' });
+  try {
+    h.env.document.documentElement.clientWidth = 1440;
+    h.env.document.documentElement.clientHeight = 900;
+    h.player.getBoundingClientRect = () => ({ left: 40, right: 980, top: 80, bottom: 600, width: 940, height: 520 });
+    const caption = h.getOverlay().shadowRoot.querySelector('.caption');
+    const word = caption.querySelector('.word');
+    word.getBoundingClientRect = () => ({ left: 450, right: 540, top: 520, bottom: 556, width: 90, height: 36 });
+
+    word.click();
+    await new Promise(r => setTimeout(r, 0));
+    const popup = h.getOverlay().shadowRoot.querySelector('.explanation');
+    assert.ok(popup);
+    popup.offsetWidth = 560;
+    popup.scrollHeight = 440;
+    popup.offsetHeight = 440;
+    h.env.window.dispatchEvent(new h.env.Event('resize'));
+    // Verify relation chips rendered for synonyms & antonyms.
+    const chips = popup.querySelectorAll('.relation-chip').map(n => n.textContent);
+    assert.deepEqual(chips, ['putting the pieces together', 'seeing the bigger picture', 'missing the connection']);
+    // Placed above caption (top='auto', bottom > 0) and maxHeight exceeds old 480px cap.
+    assert.equal(popup.style.top, 'auto');
+    assert.equal(popup.style.bottom, '388px');
+    assert.equal(parseInt(popup.style.maxHeight, 10), 500);
+    // Centered over the caption word within the video player's horizontal bounds.
+    const left = parseInt(popup.style.left, 10);
+    assert.ok(left >= 52 && left + 560 <= 968);
   } finally {
     h.cleanup();
   }
