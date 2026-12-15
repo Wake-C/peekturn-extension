@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy — Peekturn for YouTube</title>
+<style>
+:root {
+  --bg: #F6F5F0;
+  --surface: #FFFFFF;
+  --subtle: #F2F0EA;
+  --ink: #181A1B;
+  --secondary: #484E54;
+  --muted: #5F666E;
+  --border: #E5E2D9;
+  --accent: #1F6B52;
+  --accent-soft: #E8F3EE;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111315;
+    --surface: #181B1F;
+    --subtle: #20242A;
+    --ink: #F2F4F7;
+    --secondary: #C5CBD3;
+    --muted: #939CA8;
+    --border: #262B32;
+    --accent: #4CB78E;
+    --accent-soft: #172B24;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.68 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  max-width: 720px;
+  margin: 48px auto;
+  padding: 0 24px 64px;
+}
+header {
+  margin-bottom: 28px;
+}
+h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.meta {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+section h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+p, ul {
+  margin: 0;
+  color: var(--secondary);
+}
+ul {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+li strong { color: var(--ink); font-weight: 600; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  background: var(--subtle);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--ink);
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+.summary {
+  background: var(--accent-soft);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--ink);
+  font-size: 14.5px;
+}
+footer {
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Peekturn for YouTube · Effective December 15, 2026</p>
+  </header>
+
+  <article class="card">
+    <p class="summary">
+      <strong>Short version:</strong> Peekturn for YouTube does not operate developer servers, does not collect analytics or telemetry, does not require an account, and never sells or shares your data.
+    </p>
+
+    <section>
+      <h2>1. Data Stored Locally in Your Browser</h2>
+      <p>Peekturn uses Chrome's <code>chrome.storage.local</code> (restricted to trusted extension contexts so web pages and content scripts cannot read it) to store:</p>
+      <ul>
+        <li><strong>Preferences:</strong> transcript position, subtitle visibility, focus mode theme, explanation language, pronunciation accent, and custom prompt overrides.</li>
+        <li><strong>Optional AI configuration:</strong> your chosen provider Base URL, model name, and API key if you opt into Bring-Your-Own-Key (BYOK) AI mode.</li>
+        <li><strong>Local caches:</strong> up to 500 recent Free Dictionary lookup results and hashed sentence-merge boundaries (capped at 1 MiB, 30-day TTL) to reduce redundant network requests.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. Network Requests &amp; External Services</h2>
+      <ul>
+        <li><strong>YouTube captions (<code>https://www.youtube.com/*</code>):</strong> On YouTube watch pages you open, Peekturn reads the English caption tracks already provided to your browser in order to render clickable subtitles and the interactive transcript. Peekturn does not download or redistribute video or audio streams.</li>
+        <li><strong>Free English Dictionary (<code>https://api.dictionaryapi.dev/*</code>):</strong> When you click a word in English mode without an AI API key configured, Peekturn sends only the single selected word (or its base lemma) over HTTPS to the public Free Dictionary API to fetch definitions and phonetics.</li>
+        <li><strong>Offline Chinese Dictionary:</strong> When explanation language is set to Simplified Chinese (<code>简体中文</code>) without an AI API key, lookups are served 100% locally from the bundled offline ECDICT dataset with zero network requests.</li>
+        <li><strong>Optional User-Configured AI Provider (BYOK):</strong> Only if you enter an API key in Settings, Peekturn sends the selected word, up to 30 surrounding caption words, the video title, and cue timestamp (or raw caption cues for sentence merging) directly from your browser over HTTPS to the OpenAI-compatible endpoint you configured (such as OpenAI, Google Gemini, DeepSeek, OpenRouter, or your custom HTTPS server). Access to each custom origin is requested per-origin via Chrome's optional host permissions.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Pronunciation (Chrome TTS)</h2>
+      <p>Word and example sentence pronunciation uses Chrome's built-in <code>chrome.tts</code> API directly on your device. No audio or speech requests are sent to Peekturn servers.</p>
+    </section>
+
+    <section>
+      <h2>4. Limited Use &amp; No Tracking</h2>
+      <p>Peekturn does not use cookies, ad trackers, third-party analytics, or remote code. Website content read on YouTube is used solely to provide caption reading and word explanation features requested by the user.</p>
+    </section>
+
+    <section>
+      <h2>5. Open-Data Attributions</h2>
+      <ul>
+        <li><strong>Free Dictionary API / Wiktionary:</strong> English definitions are sourced via <a href="https://dictionaryapi.dev/" rel="noopener noreferrer">dictionaryapi.dev</a> from Wiktionary content licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener noreferrer">CC BY-SA</a>.</li>
+        <li><strong>ECDICT:</strong> Offline Chinese definitions are derived from <a href="https://github.com/skywind3000/ECDICT" rel="noopener noreferrer">skywind3000/ECDICT</a> under the MIT License.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>6. Contact</h2>
+      <p>Questions or privacy inquiries can be opened via the project repository at <a href="https://github.com/Wake-C/peekturn-extension" rel="noopener noreferrer">github.com/Wake-C/peekturn-extension</a>.</p>
+    </section>
+  </article>
+
+  <footer>
+    Peekturn is not affiliated with or endorsed by YouTube, Google, OpenAI, DeepSeek, OpenRouter, or Wiktionary.
+  </footer>
+</main>
+</body>
+</html>

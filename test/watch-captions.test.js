@@ -452,3 +452,20 @@ test('positions rich explanation popover above bottom captions without artificia
     h.cleanup();
   }
 });
+
+test('zero-config FTUE shows calm Free Dictionary pill without error and opens Settings on click', async () => {
+  const h = await loadWatch({ initialCc: 'true' });
+  try {
+    const transcriptPanel = h.getTranscriptHost().shadowRoot;
+    const pill = transcriptPanel.querySelector('.status-pill');
+    assert.ok(pill, 'Expected calm Free dictionary status pill when no API key is configured');
+    assert.ok(pill.textContent.includes('Free'));
+    assert.equal(h.sentMessages.filter(m => m.type === 'merge').length, 0, 'Should not call merge without API key');
+
+    pill.click();
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(h.sentMessages.some(m => m.type === 'openOptionsPage'), true);
+  } finally {
+    h.cleanup();
+  }
+});

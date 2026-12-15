@@ -1,5 +1,6 @@
 import { normalizeSettings } from './settings.js';
 import { PROMPT_EN, PROMPT_ZH, MERGE_PROMPT } from './prompts.js';
+import { providerExtraParams } from './providers.js';
 
 const string = { type: 'string' };
 const answerProperties = Object.fromEntries(['term', 'partOfSpeech', 'ukIpa', 'usIpa', 'meaning', 'context'].map(key => [key, string]));
@@ -23,11 +24,37 @@ export async function chat(config, messages, schema, fetchImpl = globalThis.fetc
   if (!settings.model || !settings.apiKey || !/^[\x21-\x7e]+$/.test(settings.apiKey)) throw new Error('Enter a model and valid API key in Settings.');
   const strict = url.hostname === 'api.openai.com';
   const requestMessages = messages.map((message, index) => index === 0 && !strict ? { ...message, content: `${message.content} Required JSON schema: ${JSON.stringify(schema.schema)}` } : message);
-  const signal = AbortSignal.timeout(45000);
-  let response;
-  try {
-    response = await fetchImpl(url.toString(), { method: 'POST', redirect: 'error', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.apiKey}` }, body: JSON.stringify({ model: settings.model, messages: requestMessages, thinking: { type: 'disabled' }, response_format: strict ? { type: 'json_schema', json_schema: { name: schema.name, strict: true, schema: schema.schema } } : { type: 'json_object' } }) });
-  } catch { throw new Error(signal.aborted ? 'Model request timed out. Please try again.' : 'Could not connect to the model provider.'); }
+  const baseBody = {
+    model: settings.model,
+    messages: requestMessages,
+    response_format: strict
+      ? { type: 'json_schema', json_schema: { name: schema.name, strict: true, schema: schema.schema } }
+      : { type: 'json_object' }
+  };
+  const extraParams = providerExtraParams(url.toString());
+  const hasExtra = Object.keys(extraParams).length > 0;
+
+  const post = async body => {
+    const signal = AbortSignal.timeout(45000);
+    let response;
+    try {
+      response = await fetchImpl(url.toString(), {
+        method: 'POST',
+        redirect: 'error',
+        signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.apiKey}` },
+        body: JSON.stringify(body)
+      });
+    } catch {
+      throw new Error(signal.aborted ? 'Model request timed out. Please try again.' : 'Could not connect to the model provider.');
+    }
+    return { response, signal };
+  };
+
+  let { response, signal } = await post(hasExtra ? { ...baseBody, ...extraParams } : baseBody);
+  if (response.status === 400 && hasExtra) {
+    ({ response, signal } = await post(baseBody));
+  }
   if (!response.ok) throw new Error(`Model provider returned HTTP ${response.status}.`);
   let envelope;
   try { envelope = await response.json(); } catch { throw new Error(signal.aborted ? 'Model request timed out. Please try again.' : 'Model provider returned invalid JSON.'); }
@@ -57,7 +84,7 @@ export async function explain(config, context, fetchImpl) {
   const prompt = settings.language === 'zh' ? settings.promptZh || PROMPT_ZH : settings.promptEn || PROMPT_EN;
   const result = await chat(settings, [{ role: 'system', content: prompt }, { role: 'user', content: JSON.stringify(passage) }], { name: 'explanation', schema: answerSchema }, fetchImpl);
   if (!validAnswer(result, settings.language)) throw new Error('Model provider returned an invalid explanation.');
-  return result;
+  return { ...result, source: 'ai' };
 }
 
 function endLimit(cues, start, through = cues.length - 1) {

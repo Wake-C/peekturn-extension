@@ -3,34 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Peekturn settings</title>
+<title>Peekturn Settings</title>
+<link rel="stylesheet" href="src/tokens.css">
 <link rel="stylesheet" href="src/options.css">
 </head>
 <body>
 <main>
   <header class="page-header">
-    <img src="icons/icon48.png" alt="" width="40" height="40">
-    <h1>Peekturn</h1>
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="36" height="36">
+      <h1>Peekturn</h1>
+    </div>
+    <span id="ai-pill" class="header-pill">Free Dictionary</span>
   </header>
+
   <form id="settings">
     <section class="card">
       <div class="section-head">
-        <h2>Connection</h2>
+        <h2>AI Provider</h2>
         <button type="button" id="test" class="secondary">Test connection</button>
       </div>
+
+      <div class="presets" id="presets" role="radiogroup" aria-label="Provider presets">
+        <label class="preset"><input type="radio" name="preset" value="openai"><span>OpenAI</span></label>
+        <label class="preset"><input type="radio" name="preset" value="gemini"><span>Gemini</span></label>
+        <label class="preset"><input type="radio" name="preset" value="deepseek"><span>DeepSeek</span></label>
+        <label class="preset"><input type="radio" name="preset" value="openrouter"><span>OpenRouter</span></label>
+        <label class="preset"><input type="radio" name="preset" value="custom"><span>Custom</span></label>
+      </div>
+
       <div class="fields">
         <label class="field">
-          <span>Provider endpoint</span>
-          <input name="endpoint" type="url" required autocomplete="url" placeholder="https://api.deepseek.com">
+          <span>Base URL</span>
+          <input name="endpoint" type="url" required autocomplete="url" placeholder="https://api.openai.com/v1/chat/completions">
         </label>
         <div class="columns">
           <label class="field">
             <span>Model</span>
-            <input name="model" required autocomplete="off">
+            <input name="model" required autocomplete="off" placeholder="gpt-4o-mini">
           </label>
           <label class="field">
             <span>API key</span>
-            <input name="apiKey" type="password" autocomplete="off" spellcheck="false">
+            <input name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Optional (sk-…)">
           </label>
         </div>
       </div>
@@ -97,6 +111,10 @@
       <span id="status" role="status" aria-live="polite"></span>
     </footer>
   </form>
+
+  <footer class="attribution">
+    <span>Free dictionaries: Wiktionary (CC BY-SA) &amp; ECDICT (MIT).</span>
+  </footer>
 </main>
 <script type="module" src="src/options.js"></script>
 </body>

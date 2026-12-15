@@ -1,4 +1,14 @@
-export const DEFAULTS = Object.freeze({ endpoint: 'https://api.deepseek.com', model: 'deepseek-chat', apiKey: '', language: 'en', promptEn: '', promptZh: '', autoPronounce: true, accent: 'US', merge: true });
+export const DEFAULTS = Object.freeze({
+  endpoint: 'https://api.openai.com/v1/chat/completions',
+  model: 'gpt-4o-mini',
+  apiKey: '',
+  language: 'en',
+  promptEn: '',
+  promptZh: '',
+  autoPronounce: true,
+  accent: 'US',
+  merge: true
+});
 
 export function normalizeSettings(value = {}) {
   if (!value || typeof value !== 'object') value = {};
@@ -12,7 +22,13 @@ export function normalizeSettings(value = {}) {
   return result;
 }
 
+export function hasConfiguredAi(value) {
+  const settings = normalizeSettings(value);
+  return Boolean(settings.endpoint && settings.model && settings.apiKey && /^[\x21-\x7e]+$/.test(settings.apiKey));
+}
+
 export function publicSettings(value) {
-  const { apiKey, ...settings } = normalizeSettings(value);
-  return settings;
+  const normalized = normalizeSettings(value);
+  const { apiKey, ...settings } = normalized;
+  return { ...settings, hasApiKey: hasConfiguredAi(normalized) };
 }

@@ -1,11 +1,13 @@
-import { DEFAULTS, normalizeSettings, publicSettings } from './settings.js';
+import { DEFAULTS, normalizeSettings, publicSettings, hasConfiguredAi } from './settings.js';
 import { explain } from './model.js';
 import { createMergeCache } from './merge-cache.js';
+import { createDictionary } from './dictionary.js';
 
 // The API key must never be readable through chrome.storage from a content script.
 const storageReady = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const mergeCache = createMergeCache({ storage: chrome.storage.local });
-const WATCH_VIEW = {enabled:false, position:'right', comments:false, focusTheme:'light', captions:true};
+const dictionary = createDictionary({ storage: chrome.storage.local });
+const WATCH_VIEW = { enabled: false, position: 'right', comments: false, focusTheme: 'light', captions: true };
 
 function senderKind(sender) {
   if (sender.id !== chrome.runtime.id || !sender.url) return null;
@@ -32,10 +34,18 @@ async function handle(message, sender) {
   const kind = senderKind(sender);
   if (!kind || !message || typeof message.type !== 'string') throw new Error('Unauthorized request.');
   await storageReady;
-  if (message.type === 'view:get' && kind === 'popup') return { ok: true, view: await chrome.storage.local.get(WATCH_VIEW) };
+  if (message.type === 'openOptionsPage' && (kind === 'youtube' || kind === 'popup')) {
+    await chrome.runtime.openOptionsPage();
+    return { ok: true };
+  }
+  if (message.type === 'view:get' && kind === 'popup') {
+    const stored = await chrome.storage.local.get({ ...DEFAULTS, ...WATCH_VIEW });
+    const { enabled, position, comments, focusTheme, captions } = stored;
+    return { ok: true, view: { enabled, position, comments, focusTheme, captions }, settings: publicSettings(stored) };
+  }
   if (message.type === 'view:set' && (kind === 'popup' || kind === 'youtube')) {
     if (kind === 'youtube') {
-      const forbidden = ['comments', 'position', 'focusTheme'].some(key => key in message);
+      const forbidden = ['comments', 'position', 'focusTheme', 'language'].some(key => key in message);
       const hasEnabled = 'enabled' in message;
       const hasCaptions = 'captions' in message;
       const validEnabled = !hasEnabled || typeof message.enabled === 'boolean';
@@ -49,14 +59,17 @@ async function handle(message, sender) {
       if (typeof message.comments === 'boolean') patch.comments = message.comments;
       if (['right', 'below', 'hidden'].includes(message.position)) patch.position = message.position;
       if (['light', 'dark'].includes(message.focusTheme)) patch.focusTheme = message.focusTheme;
+      if (message.language === 'en' || message.language === 'zh') patch.language = message.language;
     }
     await chrome.storage.local.set(patch);
-    return { ok: true, view: await chrome.storage.local.get(WATCH_VIEW) };
+    const stored = await chrome.storage.local.get({ ...DEFAULTS, ...WATCH_VIEW });
+    const { enabled, position, comments, focusTheme, captions } = stored;
+    return { ok: true, view: { enabled, position, comments, focusTheme, captions }, settings: publicSettings(stored) };
   }
   if (message.type === 'settings:get') {
-    const stored = await chrome.storage.local.get({...DEFAULTS, ...WATCH_VIEW});
-    const {enabled, position, comments, focusTheme, captions} = stored;
-    return { ok: true, settings: publicSettings(stored), view: {enabled, position, comments, focusTheme, captions} };
+    const stored = await chrome.storage.local.get({ ...DEFAULTS, ...WATCH_VIEW });
+    const { enabled, position, comments, focusTheme, captions } = stored;
+    return { ok: true, settings: publicSettings(stored), view: { enabled, position, comments, focusTheme, captions } };
   }
   if (message.type === 'speech:stop') { chrome.tts.stop(); return { ok: true }; }
   if (message.type === 'speak') { await speak(message.text, message.accent); return { ok: true }; }
@@ -66,7 +79,15 @@ async function handle(message, sender) {
   }
   if (message.type === 'explain' || message.type === 'merge') {
     const config = normalizeSettings(await chrome.storage.local.get(DEFAULTS));
-    if (message.type === 'explain') return { ok: true, answer: await explain(config, message.context) };
+    if (message.type === 'explain') {
+      if (hasConfiguredAi(config)) {
+        return { ok: true, answer: await explain(config, message.context) };
+      }
+      return { ok: true, answer: await dictionary.lookup(message.context?.selection, config.language) };
+    }
+    if (!hasConfiguredAi(config)) {
+      return { ok: true, skipped: true, endCueIds: [] };
+    }
     return { ok: true, ...await mergeCache.merge(config, message.videoId, message.cues) };
   }
   throw new Error('Unknown request.');
@@ -87,9 +108,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const messages = [];
     if (viewKeys.length) {
       const view = Object.fromEntries(viewKeys.map(key => [key, changes[key].newValue ?? WATCH_VIEW[key]]));
-      messages.push({type: 'view:changed', view});
+      messages.push({ type: 'view:changed', view });
     }
-    if (settingsChanged) messages.push({type: 'settings:changed', settings: publicSettings(await chrome.storage.local.get(DEFAULTS))});
+    if (settingsChanged) messages.push({ type: 'settings:changed', settings: publicSettings(await chrome.storage.local.get(DEFAULTS)) });
     const tabs = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
     await Promise.all(tabs.filter(tab => tab.id != null).flatMap(tab =>
       messages.map(message => chrome.tabs.sendMessage(tab.id, message).catch(() => {}))

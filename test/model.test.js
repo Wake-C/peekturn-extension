@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chat, explain, merge, endpointUrl } from '../src/model.js';
 import { PROMPT_EN, PROMPT_ZH, MERGE_PROMPT } from '../src/prompts.js';
+import { detectProvider, providerExtraParams } from '../src/providers.js';
 
 const config = { endpoint: 'https://api.deepseek.com', model: 'deepseek-chat', apiKey: 'secret' };
 const answer = { term: 'hello', partOfSpeech: 'interjection', ukIpa: '', usIpa: '', meaning: 'A greeting.', context: 'It greets someone.', examples: [{ text: 'Hello, Sam.', translation: '' }], synonyms: 'hi', antonyms: '' };
 function provider(value, inspect = () => {}) {
   return async (url, init) => { inspect(url, JSON.parse(init.body), init.headers); return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(value) } }] }) }; };
 }
+
 test('explains with exact prompt, context clipping, schema and authentication', async () => {
   let request;
   const result = await explain(config, { selection: 'hello', before: Array.from({ length: 35 }, (_, i) => i).join(' '), after: 'next', sourceTitle: 'Title' }, provider(answer, (url, body, headers) => {
@@ -19,8 +21,78 @@ test('explains with exact prompt, context clipping, schema and authentication', 
     request = body;
   }));
   assert.deepEqual(request.thinking, { type: 'disabled' });
-  assert.deepEqual(result, answer);
+  assert.deepEqual(result, { ...answer, source: 'ai' });
 });
+
+test('OpenAI provider omits thinking param and uses strict json_schema', async () => {
+  let seenBody;
+  const openaiConfig = { endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: 'sk-test' };
+  await explain(openaiConfig, { selection: 'hello' }, provider(answer, (url, body) => {
+    assert.equal(url, 'https://api.openai.com/v1/chat/completions');
+    seenBody = body;
+  }));
+  assert.equal('thinking' in seenBody, false);
+  assert.equal('reasoning' in seenBody, false);
+  assert.equal('reasoning_effort' in seenBody, false);
+  assert.equal(seenBody.response_format.type, 'json_schema');
+  assert.equal(seenBody.response_format.json_schema.strict, true);
+});
+
+test('Gemini, OpenRouter, and Custom providers apply provider-specific params and normalize URLs', async () => {
+  let geminiBody;
+  await explain(
+    { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', apiKey: 'gm-key' },
+    { selection: 'hello' },
+    provider(answer, (url, body) => {
+      assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+      geminiBody = body;
+    })
+  );
+  assert.equal(geminiBody.reasoning_effort, 'none');
+  assert.equal('thinking' in geminiBody, false);
+
+  let orBody;
+  await explain(
+    { endpoint: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', apiKey: 'or-key' },
+    { selection: 'hello' },
+    provider(answer, (url, body) => {
+      assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
+      orBody = body;
+    })
+  );
+  assert.deepEqual(orBody.reasoning, { effort: 'none' });
+
+  let customBody;
+  await explain(
+    { endpoint: 'https://gateway.example.com/v1', model: 'my-model', apiKey: 'cust-key' },
+    { selection: 'hello' },
+    provider(answer, (url, body) => {
+      assert.equal(url, 'https://gateway.example.com/v1/chat/completions');
+      customBody = body;
+    })
+  );
+  assert.equal('thinking' in customBody, false);
+  assert.equal('reasoning' in customBody, false);
+  assert.equal('reasoning_effort' in customBody, false);
+  assert.equal(detectProvider('https://gateway.example.com/v1'), 'custom');
+  assert.deepEqual(providerExtraParams('https://api.openai.com/v1/chat/completions'), {});
+});
+
+test('retries once without optional reasoning params on HTTP 400', async () => {
+  const bodies = [];
+  const flakyFetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    bodies.push(body);
+    if (bodies.length === 1) return { ok: false, status: 400 };
+    return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer) } }] }) };
+  };
+  const result = await explain(config, { selection: 'hello' }, flakyFetch);
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[0].thinking, { type: 'disabled' });
+  assert.equal('thinking' in bodies[1], false);
+  assert.equal(result.term, 'hello');
+});
+
 test('honors language-specific override and translation policy', async () => {
   const chinese = { ...answer, examples: [{ text: 'Hello, Sam.', translation: '你好，山姆。' }] };
   await explain({ ...config, language: 'zh' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_ZH))));
@@ -28,6 +100,7 @@ test('honors language-specific override and translation policy', async () => {
   await assert.rejects(explain({ ...config, language: 'zh' }, { selection: 'hello' }, provider(answer)), /invalid explanation/);
   await assert.rejects(explain(config, { selection: 'hello' }, provider({ ...answer, extra: true })), /invalid explanation/);
 });
+
 test('rejects malformed provider responses and unsafe endpoints', async () => {
   assert.throws(() => endpointUrl('http://example.com'), /HTTPS/);
   assert.throws(() => endpointUrl('https://user:pass@example.com'), /credentials/);
@@ -35,6 +108,7 @@ test('rejects malformed provider responses and unsafe endpoints', async () => {
   await assert.rejects(chat(config, [], { name: 'x', schema: {} }, async () => ({ ok: false, status: 401 })), /HTTP 401/);
   await assert.rejects(chat(config, [], { name: 'x', schema: {} }, async () => ({ ok: true, json: async () => ({ choices: [{ finish_reason: 'length', message: { content: '{}' } }] }) })), /incomplete/);
 });
+
 test('computes ceilings and splits model boundaries at local limits', async () => {
   let request;
   const cues = [{ id: 1, startMs: 0, endMs: 1000, text: 'one' }, { id: 2, startMs: 1500, endMs: 2000, text: 'two' }, { id: 3, startMs: 4000, endMs: 5000, text: 'three' }];
@@ -48,6 +122,7 @@ test('computes ceilings and splits model boundaries at local limits', async () =
   await assert.rejects(merge(config, cues, provider({ endCueIds: [1, 1, 3] })), /invalid caption/);
   await assert.rejects(merge(config, cues, provider({ endCueIds: [2] })), /incomplete caption/);
 });
+
 test('enforces word and duration limits and preserves oversized cues', async () => {
   const cues = [{ id: 1, startMs: 0, endMs: 100, text: 'word '.repeat(31) }, { id: 2, startMs: 100, endMs: 12000, text: 'a' }, { id: 3, startMs: 12000, endMs: 12101, text: 'b' }];
   assert.deepEqual(await merge(config, cues, provider({ endCueIds: [3] })), [1, 2, 3]);
