@@ -726,6 +726,7 @@ class WatchSession {
   closeLookup() {
     this.speechGeneration = (this.speechGeneration || 0) + 1;
     this.speakingKey = null;
+    this.stopLocalAudio();
     this.lookupGeneration++;
     this.popup?.remove();
     this.popup = null;
@@ -975,11 +976,96 @@ class WatchSession {
     });
   }
 
+  stopLocalAudio() {
+    if (!this.activeAudioStop) return;
+    const stop = this.activeAudioStop;
+    this.activeAudioStop = null;
+    try { stop(); } catch {}
+  }
+
+  async playAudioDataUrl(dataUrl, generation) {
+    const comma = typeof dataUrl === 'string' ? dataUrl.indexOf(',') : -1;
+    if (comma === -1) return false;
+
+    const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (typeof AudioCtx === 'function') {
+      try {
+        if (!this.audioContext || this.audioContext.state === 'closed') {
+          this.audioContext = new AudioCtx();
+        }
+        if (this.audioContext.state === 'suspended') {
+          await this.audioContext.resume();
+        }
+        if (generation !== this.speechGeneration) return true;
+        const binary = atob(dataUrl.slice(comma + 1));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const decoded = await this.audioContext.decodeAudioData(bytes.buffer.slice(0));
+        if (generation !== this.speechGeneration) return true;
+
+        return await new Promise(resolve => {
+          const source = this.audioContext.createBufferSource();
+          source.buffer = decoded;
+          source.connect(this.audioContext.destination);
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (this.activeAudioStop === cancel) this.activeAudioStop = null;
+            resolve(true);
+          };
+          const cancel = () => {
+            try { source.stop(); } catch {}
+            try { source.disconnect(); } catch {}
+            finish();
+          };
+          source.onended = () => {
+            try { source.disconnect(); } catch {}
+            finish();
+          };
+          this.activeAudioStop = cancel;
+          source.start(0);
+        });
+      } catch {
+        // Fall through to HTMLAudioElement fallback below.
+      }
+    }
+
+    if (generation !== this.speechGeneration) return true;
+    if (typeof Audio !== 'function') return false;
+    try {
+      return await new Promise(resolve => {
+        const audio = new Audio(dataUrl);
+        let settled = false;
+        const finish = ok => {
+          if (settled) return;
+          settled = true;
+          if (this.activeAudioStop === cancel) this.activeAudioStop = null;
+          resolve(ok);
+        };
+        const cancel = () => {
+          try { audio.pause(); audio.currentTime = 0; } catch {}
+          finish(true);
+        };
+        audio.addEventListener('ended', () => finish(true), { once: true });
+        audio.addEventListener('error', () => finish(false), { once: true });
+        this.activeAudioStop = cancel;
+        const promise = audio.play();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => finish(false));
+        }
+      });
+    } catch {
+      return false;
+    }
+  }
+
   async pronounce(text, accent = settings.accent) {
     const popup = this.popup;
     const generation = (this.speechGeneration || 0) + 1;
     this.speechGeneration = generation;
     const key = `${accent}:${text}`;
+    this.stopLocalAudio();
     if (this.speakingKey === key) {
       this.speakingKey = null;
       this.updateSpeechControls();
@@ -988,8 +1074,16 @@ class WatchSession {
     }
     this.speakingKey = key;
     this.updateSpeechControls();
-    const result = await send({ type: 'speak', text, accent });
+    let result = await send({ type: 'speak', text, accent, allowAudio: true });
     if (generation !== this.speechGeneration) return;
+    if (result?.ok && result.audioDataUrl) {
+      const played = await this.playAudioDataUrl(result.audioDataUrl, generation);
+      if (generation !== this.speechGeneration) return;
+      if (!played) {
+        result = await send({ type: 'speak', text, accent, allowAudio: false });
+        if (generation !== this.speechGeneration) return;
+      }
+    }
     this.speakingKey = null;
     this.updateSpeechControls();
     if (popup && popup === this.popup) {
@@ -1017,6 +1111,8 @@ class WatchSession {
     clearTimeout(this.captionTimeout);
     clearTimeout(this.copyReset);
     this.closeLookup();
+    this.audioContext?.close?.().catch(() => {});
+    this.audioContext = null;
     this.overlay.remove();
     this.panelHost.remove();
     this.nativeStyle?.remove();

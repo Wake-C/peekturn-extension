@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "check": "node --check src/watch.js && node --check src/youtube-main.js && node --check src/background.js && node --check src/options.js && node --check src/popup.js && node --check src/providers.js && node --check src/dictionary.js && node --check src/model.js",
+    "check": "node --check src/watch.js && node --check src/youtube-main.js && node --check src/background.js && node --check src/options.js && node --check src/popup.js && node --check src/providers.js && node --check src/dictionary.js && node --check src/speech.js && node --check src/model.js",
     "package": "node scripts/package.mjs"
   }
 }

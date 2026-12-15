@@ -2,11 +2,13 @@ import { DEFAULTS, normalizeSettings, publicSettings, hasConfiguredAi } from './
 import { explain } from './model.js';
 import { createMergeCache } from './merge-cache.js';
 import { createDictionary } from './dictionary.js';
+import { createSpeechService } from './speech.js';
 
 // The API key must never be readable through chrome.storage from a content script.
 const storageReady = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const mergeCache = createMergeCache({ storage: chrome.storage.local });
 const dictionary = createDictionary({ storage: chrome.storage.local });
+const speech = createSpeechService({ tts: chrome.tts, dictionary });
 const WATCH_VIEW = { enabled: false, position: 'right', comments: false, focusTheme: 'light', captions: true };
 
 function senderKind(sender) {
@@ -17,17 +19,6 @@ function senderKind(sender) {
   if (url.protocol === 'chrome-extension:' && url.host === chrome.runtime.id && url.pathname === '/popup.html') return 'popup';
   if (url.protocol === 'https:' && (url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com')) && sender.tab) return 'youtube';
   return null;
-}
-
-function speak(text, accent) {
-  if (typeof text !== 'string' || !text.trim() || text.length > 10000 || !['US', 'UK'].includes(accent)) throw new Error('Invalid speech request.');
-  return new Promise((resolve, reject) => {
-    chrome.tts.speak(text, { lang: accent === 'UK' ? 'en-GB' : 'en-US', onEvent(event) {
-      if (event.type === 'end') resolve();
-      else if (event.type === 'interrupted' || event.type === 'cancelled') resolve();
-      else if (event.type === 'error') reject(new Error('Speech could not be played.'));
-    } }, () => { if (chrome.runtime.lastError) reject(new Error('Speech could not be played.')); });
-  });
 }
 
 async function handle(message, sender) {
@@ -71,8 +62,11 @@ async function handle(message, sender) {
     const { enabled, position, comments, focusTheme, captions } = stored;
     return { ok: true, settings: publicSettings(stored), view: { enabled, position, comments, focusTheme, captions } };
   }
-  if (message.type === 'speech:stop') { chrome.tts.stop(); return { ok: true }; }
-  if (message.type === 'speak') { await speak(message.text, message.accent); return { ok: true }; }
+  if (message.type === 'speech:stop') { speech.stop(); return { ok: true }; }
+  if (message.type === 'speak') {
+    const result = await speech.speak(message.text, message.accent, { allowAudio: message.allowAudio === true });
+    return { ok: true, ...result };
+  }
   if (message.type === 'connection:test' && kind === 'options') {
     await explain(normalizeSettings(message.settings), { selection: 'hello' });
     return { ok: true };

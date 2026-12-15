@@ -139,15 +139,15 @@ footer {
       <h2>2. Network Requests &amp; External Services</h2>
       <ul>
         <li><strong>YouTube captions (<code>https://www.youtube.com/*</code>):</strong> On YouTube watch pages you open, Peekturn reads the English caption tracks already provided to your browser in order to render clickable subtitles and the interactive transcript. Peekturn does not download or redistribute video or audio streams.</li>
-        <li><strong>Free English Dictionary (<code>https://api.dictionaryapi.dev/*</code>):</strong> When you click a word in English mode without an AI API key configured, Peekturn sends only the single selected word (or its base lemma) over HTTPS to the public Free Dictionary API to fetch definitions and phonetics.</li>
+        <li><strong>Free English Dictionary (<code>https://api.dictionaryapi.dev/*</code>):</strong> When you click a word in English mode without an AI API key configured (or play a single English word's US/UK pronunciation), Peekturn sends only the single selected word (or its base lemma) over HTTPS to the public Free Dictionary API to fetch definitions, IPA phonetics, and optional public Wiktionary pronunciation audio when available.</li>
         <li><strong>Offline Chinese Dictionary:</strong> When explanation language is set to Simplified Chinese (<code>简体中文</code>) without an AI API key, lookups are served 100% locally from the bundled offline ECDICT dataset with zero network requests.</li>
         <li><strong>Optional User-Configured AI Provider (BYOK):</strong> Only if you enter an API key in Settings, Peekturn sends the selected word, up to 30 surrounding caption words, the video title, and cue timestamp (or raw caption cues for sentence merging) directly from your browser over HTTPS to the OpenAI-compatible endpoint you configured (such as OpenAI, Google Gemini, DeepSeek, OpenRouter, or your custom HTTPS server). Access to each custom origin is requested per-origin via Chrome's optional host permissions.</li>
       </ul>
     </section>
 
     <section>
-      <h2>3. Pronunciation (Chrome TTS)</h2>
-      <p>Word and example sentence pronunciation uses Chrome's built-in <code>chrome.tts</code> API directly on your device. No audio or speech requests are sent to Peekturn servers.</p>
+      <h2>3. Pronunciation (Public Word Audio &amp; Chrome TTS)</h2>
+      <p>Single English words first check for public Wiktionary pronunciation audio via <code>api.dictionaryapi.dev</code> when available, and seamlessly fall back to Chrome's built-in <code>chrome.tts</code> API with natural voice ranking directly on your device. All example sentences and voice previews use <code>chrome.tts</code> locally. No audio or speech requests are sent to Peekturn servers.</p>
     </section>
 
     <section>

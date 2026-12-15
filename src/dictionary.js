@@ -1,6 +1,51 @@
 const CACHE_KEY = 'peekturn_freedict_cache_v1';
 const CACHE_LIMIT = 500;
 const FREE_DICT_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+const ALLOWED_AUDIO_HOSTS = new Set(['api.dictionaryapi.dev', 'upload.wikimedia.org']);
+
+export function normalizeAudioUrl(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const candidate = trimmed.startsWith('//') ? `https:${trimmed}` : trimmed;
+  let url;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  if (!ALLOWED_AUDIO_HOSTS.has(url.hostname.toLowerCase())) return null;
+  return url.toString();
+}
+
+export function extractAudioUrls(payload) {
+  const entries = Array.isArray(payload) ? payload : payload && typeof payload === 'object' ? [payload] : [];
+  let usAudio = null;
+  let ukAudio = null;
+
+  for (const entry of entries) {
+    const phonetics = Array.isArray(entry?.phonetics) ? entry.phonetics : [];
+    for (const item of phonetics) {
+      const url = normalizeAudioUrl(item?.audio);
+      if (!url) continue;
+      let pathname = '';
+      try {
+        pathname = new URL(url).pathname.toLowerCase();
+      } catch {
+        continue;
+      }
+      if (!usAudio && /(?:^|[-_/])us(?:\.[a-z0-9]+|\/|$)/i.test(pathname)) {
+        usAudio = url;
+      } else if (!ukAudio && /(?:^|[-_/])(?:uk|gb)(?:\.[a-z0-9]+|\/|$)/i.test(pathname)) {
+        ukAudio = url;
+      }
+      if (usAudio && ukAudio) return { usAudio, ukAudio };
+    }
+  }
+
+  return { usAudio, ukAudio };
+}
 
 export function normalizeLookupTerm(raw) {
   if (typeof raw !== 'string') return '';
@@ -131,6 +176,7 @@ export function normalizeFreeDictResponse(payload, queriedWord, matchedWord) {
 
   if (!definitions.length) return null;
   const term = typeof entry.word === 'string' && entry.word.trim() ? entry.word.trim() : matchedWord;
+  const { usAudio, ukAudio } = extractAudioUrls(payload);
   return {
     source: 'dictionary',
     term,
@@ -138,6 +184,8 @@ export function normalizeFreeDictResponse(payload, queriedWord, matchedWord) {
     partOfSpeech: primaryPos,
     ukIpa,
     usIpa,
+    usAudio,
+    ukAudio,
     meaning: definitions[0].definition,
     definitions,
     context: '',
@@ -296,9 +344,63 @@ export function createDictionary({ storage = null, fetchImpl = globalThis.fetch,
     throw new Error(`词典未收录 “${rawWord.trim()}”，可在设置中配置 AI 获取语境释义。`);
   }
 
+  function pickAudio(entry, accent) {
+    if (!entry || typeof entry !== 'object') return null;
+    const key = accent === 'UK' || accent === 'en-GB' ? 'ukAudio' : 'usAudio';
+    return typeof entry[key] === 'string' && entry[key] ? entry[key] : null;
+  }
+
+  async function lookupAudioUrl(rawWord, accent = 'US', { timeoutMs = 1300 } = {}) {
+    const queried = normalizeLookupTerm(rawWord);
+    if (!queried) return null;
+    const cache = await readCache();
+    const cached = cache[queried]?.value;
+    if (cached && (Object.hasOwn(cached, 'usAudio') || Object.hasOwn(cached, 'ukAudio'))) {
+      return pickAudio(cached, accent);
+    }
+
+    const candidates = candidateLemmas(queried).slice(0, 2);
+    const deadline = Date.now() + Math.max(200, timeoutMs);
+
+    for (const candidate of candidates) {
+      if (candidate !== queried) {
+        const lemmaCached = cache[candidate]?.value;
+        if (lemmaCached && (Object.hasOwn(lemmaCached, 'usAudio') || Object.hasOwn(lemmaCached, 'ukAudio'))) {
+          return pickAudio(lemmaCached, accent);
+        }
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 50) return null;
+      let response;
+      try {
+        response = await fetchImpl(`${FREE_DICT_BASE}${encodeURIComponent(candidate)}`, {
+          method: 'GET',
+          redirect: 'error',
+          signal: AbortSignal.timeout(remaining)
+        });
+      } catch {
+        return null;
+      }
+      if (response.status === 404) continue;
+      if (!response.ok) return null;
+      let payload;
+      try { payload = await response.json(); } catch { continue; }
+      const normalized = normalizeFreeDictResponse(payload, queried, candidate);
+      if (normalized) {
+        await writeCacheEntry(queried, normalized);
+        if (candidate !== queried) await writeCacheEntry(candidate, { ...normalized, matchedFrom: '' });
+        return pickAudio(normalized, accent);
+      }
+      const extracted = extractAudioUrls(payload);
+      return pickAudio(extracted, accent);
+    }
+    return null;
+  }
+
   return {
     async lookup(word, language = 'en') {
       return language === 'zh' ? lookupZh(word) : lookupEn(word);
-    }
+    },
+    lookupAudioUrl
   };
 }
