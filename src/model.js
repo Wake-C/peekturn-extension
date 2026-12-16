@@ -11,18 +11,25 @@ const mergeSchema = { type: 'object', additionalProperties: false, properties: {
 
 export function endpointUrl(endpoint) {
   let url;
-  try { url = new URL(endpoint); } catch { throw new Error('Enter a valid HTTPS provider URL.'); }
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('Provider URL must use HTTPS and contain no credentials, query or fragment.');
+  try { url = new URL(endpoint); } catch { throw new Error('Enter a valid HTTP or HTTPS URL without credentials, query, or fragment.'); }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password || url.search || url.hash) {
+    throw new Error('Enter a valid HTTP or HTTPS URL without credentials, query, or fragment.');
+  }
   const path = url.pathname.replace(/\/+$/, '');
   url.pathname = path.endsWith('/chat/completions') ? path : path.endsWith('/v1') ? `${path}/chat/completions` : path ? `${path}/chat/completions` : '/v1/chat/completions';
   return url;
+}
+
+export function originPattern(endpoint) {
+  const url = endpointUrl(endpoint);
+  return `${url.protocol}//${url.hostname}/*`;
 }
 
 export async function chat(config, messages, schema, fetchImpl = globalThis.fetch) {
   const settings = normalizeSettings(config);
   const url = endpointUrl(settings.endpoint);
   if (!settings.model || !settings.apiKey || !/^[\x21-\x7e]+$/.test(settings.apiKey)) throw new Error('Enter a model and valid API key in Settings.');
-  const strict = url.hostname === 'api.openai.com';
+  const strict = url.protocol === 'https:' && url.hostname === 'api.openai.com';
   const requestMessages = messages.map((message, index) => index === 0 && !strict ? { ...message, content: `${message.content} Required JSON schema: ${JSON.stringify(schema.schema)}` } : message);
   const baseBody = {
     model: settings.model,
@@ -31,7 +38,7 @@ export async function chat(config, messages, schema, fetchImpl = globalThis.fetc
       ? { type: 'json_schema', json_schema: { name: schema.name, strict: true, schema: schema.schema } }
       : { type: 'json_object' }
   };
-  const extraParams = providerExtraParams(url.toString());
+  const extraParams = settings.disableThinking ? providerExtraParams(url.toString(), { disableThinking: true }) : {};
   const hasExtra = Object.keys(extraParams).length > 0;
 
   const post = async body => {

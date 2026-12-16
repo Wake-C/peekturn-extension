@@ -117,7 +117,7 @@ footer {
 <main>
   <header>
     <h1>Privacy Policy</h1>
-    <p class="meta">Peekturn for YouTube · Effective December 15, 2026</p>
+    <p class="meta">Peekturn for YouTube · Effective December 16, 2026</p>
   </header>
 
   <article class="card">
@@ -141,7 +141,7 @@ footer {
         <li><strong>YouTube captions (<code>https://www.youtube.com/*</code>):</strong> On YouTube watch pages you open, Peekturn reads the English caption tracks already provided to your browser in order to render clickable subtitles and the interactive transcript. Peekturn does not download or redistribute video or audio streams.</li>
         <li><strong>Free English Dictionary (<code>https://api.dictionaryapi.dev/*</code>):</strong> When you click a word in English mode without an AI API key configured (or play a single English word's US/UK pronunciation), Peekturn sends only the single selected word (or its base lemma) over HTTPS to the public Free Dictionary API to fetch definitions, IPA phonetics, and optional public Wiktionary pronunciation audio when available.</li>
         <li><strong>Offline Chinese Dictionary:</strong> When explanation language is set to Simplified Chinese (<code>简体中文</code>) without an AI API key, lookups are served 100% locally from the bundled offline ECDICT dataset with zero network requests.</li>
-        <li><strong>Optional User-Configured AI Provider (BYOK):</strong> Only if you enter an API key in Settings, Peekturn sends the selected word, up to 30 surrounding caption words, the video title, and cue timestamp (or raw caption cues for sentence merging) directly from your browser over HTTPS to the OpenAI-compatible endpoint you configured (such as OpenAI, Google Gemini, DeepSeek, OpenRouter, or your custom HTTPS server). Access to each custom origin is requested per-origin via Chrome's optional host permissions.</li>
+        <li><strong>Optional User-Configured AI Provider (BYOK):</strong> Only if you enter an API key in Settings, Peekturn sends the selected word, up to 30 surrounding caption words, the video title, and cue timestamp (or raw caption cues for sentence merging) directly from your browser to the OpenAI-compatible endpoint you configured — over HTTPS for cloud providers (such as OpenAI, Google Gemini, DeepSeek, or OpenRouter) or over HTTP/HTTPS for your own local or self-hosted server (such as Ollama or LM Studio). Access to each origin is requested strictly on demand via Chrome's optional host permissions (<code>https://*/*</code> and <code>http://*/*</code>).</li>
       </ul>
     </section>
 

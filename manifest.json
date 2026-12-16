@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Peekturn for YouTube",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Watch YouTube with interactive transcripts, free instant dictionary lookups, and optional AI contextual explanations.",
   "permissions": ["storage", "tts"],
   "host_permissions": ["https://www.youtube.com/*", "https://api.dictionaryapi.dev/*"],
-  "optional_host_permissions": ["https://*/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": { "service_worker": "src/background.js", "type": "module" },
   "options_page": "options.html",
   "action": {

@@ -1,12 +1,13 @@
 import { DEFAULTS, normalizeSettings, hasConfiguredAi } from './settings.js';
 import { PROMPT_EN, PROMPT_ZH } from './prompts.js';
-import { endpointUrl } from './model.js';
+import { endpointUrl, originPattern } from './model.js';
 import { getPreset, detectProvider, providerDisplayName } from './providers.js';
 
 const form = document.querySelector('#settings');
 const status = document.querySelector('#status');
 const test = document.querySelector('#test');
 const aiPill = document.querySelector('#ai-pill');
+const aiPillLabel = document.querySelector('#ai-pill-label');
 const presetInputs = Array.from(document.querySelectorAll('input[name="preset"]'));
 const field = name => form.elements.namedItem(name);
 
@@ -21,16 +22,16 @@ function show(message, error = false) {
 function values() {
   const raw = {};
   for (const name of ['endpoint', 'model', 'apiKey', 'language', 'accent', 'promptEn', 'promptZh']) raw[name] = field(name).value;
-  for (const name of ['autoPronounce', 'merge']) raw[name] = field(name).checked;
+  for (const name of ['autoPronounce', 'merge', 'disableThinking']) raw[name] = field(name).checked;
   return normalizeSettings(raw);
 }
 
 function updateHeaderPill(settings) {
   if (hasConfiguredAi(settings)) {
-    aiPill.textContent = `${providerDisplayName(settings.endpoint)} · AI active`;
+    aiPillLabel.textContent = `${providerDisplayName(settings.endpoint)} · AI active`;
     aiPill.classList.add('active');
   } else {
-    aiPill.textContent = 'Free Dictionary';
+    aiPillLabel.textContent = 'Free Dictionary';
     aiPill.classList.remove('active');
   }
 }
@@ -41,10 +42,10 @@ function syncPresetFromEndpoint(endpoint) {
 }
 
 function validate(settings) {
-  const url = endpointUrl(settings.endpoint);
+  const origin = originPattern(settings.endpoint);
   if (!settings.model) throw new Error('Enter a model.');
   if (settings.apiKey && !/^[\x21-\x7e]+$/.test(settings.apiKey)) throw new Error('Enter a valid API key.');
-  return `${url.origin}/*`;
+  return origin;
 }
 
 async function requestPermission(origin) {

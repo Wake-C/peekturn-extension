@@ -56,7 +56,8 @@ export function providerDisplayName(endpoint) {
   try { return new URL(endpoint).hostname; } catch { return 'Custom AI'; }
 }
 
-export function providerExtraParams(endpoint) {
+export function providerExtraParams(endpoint, { disableThinking = true } = {}) {
+  if (!disableThinking) return {};
   const id = detectProvider(endpoint);
   if (id === 'deepseek') return { thinking: { type: 'disabled' } };
   if (id === 'gemini') return { reasoning_effort: 'none' };

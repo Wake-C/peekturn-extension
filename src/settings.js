@@ -7,7 +7,8 @@ export const DEFAULTS = Object.freeze({
   promptZh: '',
   autoPronounce: true,
   accent: 'US',
-  merge: true
+  merge: true,
+  disableThinking: true
 });
 
 export function normalizeSettings(value = {}) {
@@ -18,7 +19,7 @@ export function normalizeSettings(value = {}) {
   }
   if (value.language === 'en' || value.language === 'zh') result.language = value.language;
   if (value.accent === 'US' || value.accent === 'UK') result.accent = value.accent;
-  for (const key of ['autoPronounce', 'merge']) if (typeof value[key] === 'boolean') result[key] = value[key];
+  for (const key of ['autoPronounce', 'merge', 'disableThinking']) if (typeof value[key] === 'boolean') result[key] = value[key];
   return result;
 }
 

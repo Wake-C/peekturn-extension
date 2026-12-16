@@ -699,6 +699,8 @@ button:disabled { opacity: 0.42; cursor: default; }
   border-radius: var(--pt-radius-sm);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--pt-ink);
   background: transparent;
 }

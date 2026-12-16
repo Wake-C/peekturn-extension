@@ -1,4 +1,4 @@
-/* Shared Peekturn v0.3.0 Design Tokens — Editorial Neutral Light & Ink-Slate Dark */
+/* Shared Peekturn v0.3.1 Design Tokens — Editorial Neutral Light & Ink-Slate Dark */
 :root,
 :host {
   --pt-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
@@ -14,13 +14,14 @@
   /* Light theme — warm neutral editorial */
   --pt-bg: #F6F5F0;
   --pt-surface: #FFFFFF;
+  --pt-input-bg: #FFFFFF;
   --pt-surface-subtle: #F2F0EA;
   --pt-surface-hover: #E9E6DD;
   --pt-ink: #181A1B;
   --pt-ink-secondary: #484E54;
   --pt-muted: #5F666E;
   --pt-border: #E5E2D9;
-  --pt-border-strong: #CECAC0;
+  --pt-border-strong: #D5D1C7;
 
   --pt-accent: #1F6B52;
   --pt-accent-hover: #185742;
@@ -31,6 +32,7 @@
 
   --pt-danger: #B43B2E;
   --pt-danger-soft: #FCECEB;
+  --pt-danger-border: rgba(180, 59, 46, 0.24);
 
   --pt-track: #D4D1C7;
   --pt-thumb: #FFFFFF;
@@ -45,13 +47,14 @@
   :host(:not([data-theme="light"])) {
     --pt-bg: #111315;
     --pt-surface: #181B1F;
+    --pt-input-bg: #14171A;
     --pt-surface-subtle: #20242A;
     --pt-surface-hover: #282D34;
     --pt-ink: #F2F4F7;
     --pt-ink-secondary: #C5CBD3;
     --pt-muted: #939CA8;
     --pt-border: #262B32;
-    --pt-border-strong: #373E47;
+    --pt-border-strong: #333A43;
 
     --pt-accent: #4CB78E;
     --pt-accent-hover: #5EC59D;
@@ -62,6 +65,7 @@
 
     --pt-danger: #F08A7E;
     --pt-danger-soft: #311B19;
+    --pt-danger-border: rgba(240, 138, 126, 0.28);
 
     --pt-track: #353C45;
     --pt-thumb: #111315;
@@ -76,13 +80,14 @@
 :host([data-theme="dark"]) {
   --pt-bg: #111315;
   --pt-surface: #181B1F;
+  --pt-input-bg: #14171A;
   --pt-surface-subtle: #20242A;
   --pt-surface-hover: #282D34;
   --pt-ink: #F2F4F7;
   --pt-ink-secondary: #C5CBD3;
   --pt-muted: #939CA8;
   --pt-border: #262B32;
-  --pt-border-strong: #373E47;
+  --pt-border-strong: #333A43;
 
   --pt-accent: #4CB78E;
   --pt-accent-hover: #5EC59D;
@@ -93,6 +98,7 @@
 
   --pt-danger: #F08A7E;
   --pt-danger-soft: #311B19;
+  --pt-danger-border: rgba(240, 138, 126, 0.28);
 
   --pt-track: #353C45;
   --pt-thumb: #111315;
@@ -106,13 +112,14 @@
 :host([data-theme="light"]) {
   --pt-bg: #F6F5F0;
   --pt-surface: #FFFFFF;
+  --pt-input-bg: #FFFFFF;
   --pt-surface-subtle: #F2F0EA;
   --pt-surface-hover: #E9E6DD;
   --pt-ink: #181A1B;
   --pt-ink-secondary: #484E54;
   --pt-muted: #5F666E;
   --pt-border: #E5E2D9;
-  --pt-border-strong: #CECAC0;
+  --pt-border-strong: #D5D1C7;
 
   --pt-accent: #1F6B52;
   --pt-accent-hover: #185742;
@@ -123,6 +130,7 @@
 
   --pt-danger: #B43B2E;
   --pt-danger-soft: #FCECEB;
+  --pt-danger-border: rgba(180, 59, 46, 0.24);
 
   --pt-track: #D4D1C7;
   --pt-thumb: #FFFFFF;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chat, explain, merge, endpointUrl } from '../src/model.js';
+import { chat, explain, merge, endpointUrl, originPattern } from '../src/model.js';
 import { PROMPT_EN, PROMPT_ZH, MERGE_PROMPT } from '../src/prompts.js';
 import { detectProvider, providerExtraParams } from '../src/providers.js';
 
@@ -78,6 +78,26 @@ test('Gemini, OpenRouter, and Custom providers apply provider-specific params an
   assert.deepEqual(providerExtraParams('https://api.openai.com/v1/chat/completions'), {});
 });
 
+test('disableThinking: false omits thinking/reasoning params for every provider', async () => {
+  const endpoints = [
+    { endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: 'sk-test' },
+    { endpoint: 'https://api.deepseek.com/v1', model: 'deepseek-chat', apiKey: 'ds-test' },
+    { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', apiKey: 'gm-test' },
+    { endpoint: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', apiKey: 'or-test' },
+    { endpoint: 'http://localhost:11434/v1', model: 'qwen3:8b', apiKey: 'ollama' }
+  ];
+  for (const cfg of endpoints) {
+    let seenBody;
+    await explain({ ...cfg, disableThinking: false }, { selection: 'hello' }, provider(answer, (_url, body) => {
+      seenBody = body;
+    }));
+    assert.equal('thinking' in seenBody, false, `expected no thinking param for ${cfg.endpoint}`);
+    assert.equal('reasoning' in seenBody, false, `expected no reasoning param for ${cfg.endpoint}`);
+    assert.equal('reasoning_effort' in seenBody, false, `expected no reasoning_effort param for ${cfg.endpoint}`);
+    assert.deepEqual(providerExtraParams(cfg.endpoint, { disableThinking: false }), {});
+  }
+});
+
 test('retries once without optional reasoning params on HTTP 400', async () => {
   const bodies = [];
   const flakyFetch = async (url, init) => {
@@ -101,9 +121,26 @@ test('honors language-specific override and translation policy', async () => {
   await assert.rejects(explain(config, { selection: 'hello' }, provider({ ...answer, extra: true })), /invalid explanation/);
 });
 
+test('accepts HTTP and HTTPS endpoints and produces port-free Chrome origin patterns', () => {
+  assert.equal(endpointUrl('http://localhost:11434/v1').href, 'http://localhost:11434/v1/chat/completions');
+  assert.equal(endpointUrl('http://127.0.0.1:11434/v1').href, 'http://127.0.0.1:11434/v1/chat/completions');
+  assert.equal(endpointUrl('http://192.168.1.5:8080/v1/chat/completions').href, 'http://192.168.1.5:8080/v1/chat/completions');
+  assert.equal(endpointUrl('https://api.openai.com/v1').href, 'https://api.openai.com/v1/chat/completions');
+
+  assert.equal(originPattern('http://localhost:11434/v1'), 'http://localhost/*');
+  assert.equal(originPattern('http://127.0.0.1:11434/v1'), 'http://127.0.0.1/*');
+  assert.equal(originPattern('http://192.168.1.5:8080/v1/chat/completions'), 'http://192.168.1.5/*');
+  assert.equal(originPattern('http://example.internal:8080/v1'), 'http://example.internal/*');
+  assert.equal(originPattern('https://api.openai.com/v1'), 'https://api.openai.com/*');
+});
+
 test('rejects malformed provider responses and unsafe endpoints', async () => {
-  assert.throws(() => endpointUrl('http://example.com'), /HTTPS/);
+  assert.throws(() => endpointUrl('ftp://example.com/v1'), /HTTP or HTTPS/);
+  assert.throws(() => endpointUrl('javascript:alert(1)'), /HTTP or HTTPS/);
+  assert.throws(() => endpointUrl('file:///etc/passwd'), /HTTP or HTTPS/);
   assert.throws(() => endpointUrl('https://user:pass@example.com'), /credentials/);
+  assert.throws(() => endpointUrl('http://localhost:11434/v1?foo=bar'), /query/);
+  assert.throws(() => endpointUrl('https://example.com/v1#frag'), /fragment/);
   assert.equal(endpointUrl('https://example.com/v1').pathname, '/v1/chat/completions');
   await assert.rejects(chat(config, [], { name: 'x', schema: {} }, async () => ({ ok: false, status: 401 })), /HTTP 401/);
   await assert.rejects(chat(config, [], { name: 'x', schema: {} }, async () => ({ ok: true, json: async () => ({ choices: [{ finish_reason: 'length', message: { content: '{}' } }] }) })), /incomplete/);
