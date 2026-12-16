@@ -113,10 +113,10 @@ test('retries once without optional reasoning params on HTTP 400', async () => {
   assert.equal(result.term, 'hello');
 });
 
-test('honors language-specific override and translation policy', async () => {
+test('always uses built-in language-specific prompts and enforces translation policy', async () => {
   const chinese = { ...answer, examples: [{ text: 'Hello, Sam.', translation: '你好，山姆。' }] };
-  await explain({ ...config, language: 'zh' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_ZH))));
-  await explain({ ...config, promptEn: 'custom' }, { selection: 'hello' }, provider(answer, (_, body) => assert.ok(body.messages[0].content.startsWith('custom Required JSON schema:'))));
+  await explain({ ...config, language: 'zh', promptZh: 'custom' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_ZH))));
+  await explain({ ...config, promptEn: 'custom' }, { selection: 'hello' }, provider(answer, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_EN))));
   await assert.rejects(explain({ ...config, language: 'zh' }, { selection: 'hello' }, provider(answer)), /invalid explanation/);
   await assert.rejects(explain(config, { selection: 'hello' }, provider({ ...answer, extra: true })), /invalid explanation/);
 });

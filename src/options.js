@@ -1,5 +1,4 @@
 import { DEFAULTS, normalizeSettings, hasConfiguredAi } from './settings.js';
-import { PROMPT_EN, PROMPT_ZH } from './prompts.js';
 import { endpointUrl, originPattern } from './model.js';
 import { getPreset, detectProvider, providerDisplayName } from './providers.js';
 
@@ -11,9 +10,6 @@ const aiPillLabel = document.querySelector('#ai-pill-label');
 const presetInputs = Array.from(document.querySelectorAll('input[name="preset"]'));
 const field = name => form.elements.namedItem(name);
 
-field('promptEn').placeholder = PROMPT_EN;
-field('promptZh').placeholder = PROMPT_ZH;
-
 function show(message, error = false) {
   status.textContent = message;
   status.classList.toggle('error', error);
@@ -21,7 +17,7 @@ function show(message, error = false) {
 
 function values() {
   const raw = {};
-  for (const name of ['endpoint', 'model', 'apiKey', 'language', 'accent', 'promptEn', 'promptZh']) raw[name] = field(name).value;
+  for (const name of ['endpoint', 'model', 'apiKey', 'language', 'accent']) raw[name] = field(name).value;
   for (const name of ['autoPronounce', 'merge', 'disableThinking']) raw[name] = field(name).checked;
   return normalizeSettings(raw);
 }
@@ -76,13 +72,6 @@ field('endpoint').addEventListener('input', () => {
 field('apiKey').addEventListener('input', () => updateHeaderPill(values()));
 field('model').addEventListener('input', () => updateHeaderPill(values()));
 
-for (const button of document.querySelectorAll('[data-reset]')) {
-  button.addEventListener('click', () => {
-    field(button.dataset.reset).value = '';
-    show('Default prompt restored. Save to apply.');
-  });
-}
-
 form.addEventListener('submit', async event => {
   event.preventDefault();
   try {
@@ -133,8 +122,10 @@ document.querySelector('#preview').addEventListener('click', async () => {
 try {
   const settings = normalizeSettings(await chrome.storage.local.get(DEFAULTS));
   for (const [name, value] of Object.entries(settings)) {
-    if (typeof value === 'boolean') field(name).checked = value;
-    else field(name).value = value;
+    const control = field(name);
+    if (!control) continue;
+    if (typeof value === 'boolean') control.checked = value;
+    else control.value = value;
   }
   syncPresetFromEndpoint(settings.endpoint);
   updateHeaderPill(settings);

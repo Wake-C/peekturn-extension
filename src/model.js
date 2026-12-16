@@ -88,7 +88,7 @@ export async function explain(config, context, fetchImpl) {
   const get = key => typeof context[key] === 'string' ? context[key] : '';
   const words = text => text.trim().split(/[\s\p{Z}\u0085]+/u).filter(Boolean);
   const passage = { selection: context.selection, before: words(get('before')).slice(-30).join(' '), after: words(get('after')).slice(0, 30).join(' '), sourceTitle: get('sourceTitle'), sectionTitle: get('sectionTitle') };
-  const prompt = settings.language === 'zh' ? settings.promptZh || PROMPT_ZH : settings.promptEn || PROMPT_EN;
+  const prompt = settings.language === 'zh' ? PROMPT_ZH : PROMPT_EN;
   const result = await chat(settings, [{ role: 'system', content: prompt }, { role: 'user', content: JSON.stringify(passage) }], { name: 'explanation', schema: answerSchema }, fetchImpl);
   if (!validAnswer(result, settings.language)) throw new Error('Model provider returned an invalid explanation.');
   return { ...result, source: 'ai' };

@@ -15,7 +15,7 @@ Peekturn is a standalone Chrome extension in the same family as [Peekturn for An
 ## Read as you watch
 
 - **Complete sentences:** Model-assisted caption merging is on by default for both the video captions and the transcript. Groups have length and timing limits and preserve the source text. Completed results are cached locally for repeat visits; changed captions, models, or merge rules trigger a fresh merge. While merging is pending or unavailable, the interface says so and shows the original captions.
-- **Word explanations:** Click a word to look it up. When it belongs to a fixed expression, the default prompts ask for the expression's core meaning, its use at that spot, and two examples. Customize or restore the English and Simplified Chinese prompts independently.
+- **Word explanations:** Click a word to look it up. When it belongs to a fixed expression, the explanation gives the expression's core meaning, its use at that spot, and two examples.
   The explanation opens beside the selected word and shifts to stay inside the window.
 - **Pronunciation:** Selected words are spoken automatically by default, with US and UK accents available. Speaker buttons beside words and examples play or stop speech.
 - **Playback controls:** Looking up a word pauses the video. Clicking outside dismisses the explanation and resumes playback if the lookup interrupted it; an already-paused video stays paused. The close button keeps playback paused. You can also replay the sentence or resume explicitly.
@@ -40,7 +40,7 @@ No npm install or build is needed to load the extension. Click the Peekturn icon
 2. Enter the **Provider endpoint**, **Model**, and **API key** in settings, then select **Save settings**. Allow access to the provider host if Chrome asks.
 3. Select **Test connection** to confirm that the model returns a valid structured answer. Then open a YouTube video with English captions; turn on YouTube captions first if needed.
 
-Settings also control explanation language, pronunciation, sentence merging, and prompts. Provider charges and data handling depend on the service you choose.
+Settings also control explanation language, pronunciation, and sentence merging. Provider charges and data handling depend on the service you choose.
 
 ## Privacy and limits
 

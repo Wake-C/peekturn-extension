@@ -3,8 +3,6 @@ export const DEFAULTS = Object.freeze({
   model: 'gpt-4o-mini',
   apiKey: '',
   language: 'en',
-  promptEn: '',
-  promptZh: '',
   autoPronounce: true,
   accent: 'US',
   merge: true,
@@ -14,8 +12,8 @@ export const DEFAULTS = Object.freeze({
 export function normalizeSettings(value = {}) {
   if (!value || typeof value !== 'object') value = {};
   const result = { ...DEFAULTS };
-  for (const key of ['endpoint', 'model', 'apiKey', 'promptEn', 'promptZh']) {
-    if (typeof value[key] === 'string') result[key] = key.startsWith('prompt') ? value[key] : value[key].trim();
+  for (const key of ['endpoint', 'model', 'apiKey']) {
+    if (typeof value[key] === 'string') result[key] = value[key].trim();
   }
   if (value.language === 'en' || value.language === 'zh') result.language = value.language;
   if (value.accent === 'US' || value.accent === 'UK') result.accent = value.accent;

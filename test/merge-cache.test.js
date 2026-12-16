@@ -24,7 +24,7 @@ test('persists partitions across instances without storing private input', async
   const saved = JSON.stringify(storage.snapshot());
   for (const value of ['private caption', video, config.endpoint, config.apiKey]) assert.ok(!saved.includes(value));
   const second = createMergeCache({ storage, loader: forbidden });
-  assert.deepEqual(await second.merge({ ...config, apiKey: 'other', language: 'zh', promptZh: 'different', merge: false, autoPronounce: false }, video, cues), { endCueIds: [2], cache: 'hit' });
+  assert.deepEqual(await second.merge({ ...config, apiKey: 'other', language: 'zh', merge: false, autoPronounce: false }, video, cues), { endCueIds: [2], cache: 'hit' });
   assert.equal((await second.merge({ ...config, endpoint: 'https://api.example.com/v1/chat/completions' }, video, cues)).cache, 'hit');
 });
 

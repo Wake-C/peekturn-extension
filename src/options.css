@@ -208,30 +208,24 @@ form {
   margin: 0;
 }
 
-.field > span,
-.prompt-head label {
+.field > span {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--pt-muted);
 }
 
 input:not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
+select {
   display: block;
   width: 100%;
+  height: 40px;
+  padding: 0 12px;
   border: 1px solid var(--pt-border-strong);
   border-radius: var(--pt-radius-sm);
   background: var(--pt-input-bg);
   color: var(--pt-ink);
   font: 14px/1.45 var(--pt-font-sans);
   transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
-}
-
-input:not([type="checkbox"]):not([type="radio"]),
-select {
-  height: 40px;
-  padding: 0 12px;
 }
 
 select {
@@ -244,34 +238,18 @@ select {
   cursor: pointer;
 }
 
-textarea {
-  padding: 12px 14px;
-  resize: vertical;
-  min-height: 128px;
-  font: 13.5px/1.55 var(--pt-font-sans);
-  scrollbar-width: thin;
-  scrollbar-color: var(--pt-border-strong) transparent;
-}
-
 input:not([type="checkbox"]):not([type="radio"])::placeholder {
   color: var(--pt-muted);
   opacity: 1;
 }
 
-textarea::placeholder {
-  color: var(--pt-ink-secondary);
-  opacity: 1;
-}
-
 input:not([type="checkbox"]):not([type="radio"]):hover,
-select:hover,
-textarea:hover {
+select:hover {
   border-color: var(--pt-muted);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):focus,
-select:focus,
-textarea:focus {
+select:focus {
   outline: none;
   background: var(--pt-input-bg);
   border-color: var(--pt-accent);
@@ -336,62 +314,9 @@ textarea:focus {
 .switch:checked::after { transform: translateX(16px); }
 
 .switch:focus-visible,
-button:focus-visible,
-summary:focus-visible {
+button:focus-visible {
   outline: 2px solid var(--pt-accent);
   outline-offset: 2px;
-}
-
-.prompts {
-  padding: 0;
-  overflow: hidden;
-}
-
-.prompts summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 22px;
-  font-family: var(--pt-font-display);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--pt-ink);
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 140ms ease;
-}
-
-.prompts summary::-webkit-details-marker { display: none; }
-.prompts summary:hover { background: var(--pt-surface-subtle); }
-
-.prompts .chevron {
-  color: var(--pt-muted);
-  transition: transform 180ms ease;
-}
-
-.prompts[open] .chevron { transform: rotate(180deg); }
-
-.prompt-fields {
-  padding: 16px 22px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  border-top: 1px solid var(--pt-border);
-}
-
-.prompt-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.prompt-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 button {
@@ -433,19 +358,6 @@ button.secondary:hover:not(:disabled) {
   background: var(--pt-surface-subtle);
   border-color: var(--pt-muted);
 }
-
-button.link-btn {
-  border: 0;
-  background: transparent;
-  color: var(--pt-accent);
-  height: 28px;
-  padding: 0 8px;
-  margin-right: -8px;
-  font-size: 12.5px;
-  border-radius: var(--pt-radius-xs);
-}
-
-button.link-btn:hover { background: var(--pt-accent-soft); }
 
 .actions {
   display: flex;
@@ -490,7 +402,5 @@ button.link-btn:hover { background: var(--pt-accent-soft); }
   main { margin: 24px auto; padding: 0 16px 40px; }
   .card { padding: 18px; }
   .presets { grid-template-columns: repeat(3, 1fr); }
-  .prompts summary { padding: 16px 18px; }
-  .prompt-fields { padding: 14px 18px 18px; }
   .columns { grid-template-columns: 1fr; }
 }
