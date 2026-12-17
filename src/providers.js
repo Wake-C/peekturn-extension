@@ -59,8 +59,8 @@ export function providerDisplayName(endpoint) {
 export function providerExtraParams(endpoint, { disableThinking = true } = {}) {
   if (!disableThinking) return {};
   const id = detectProvider(endpoint);
-  if (id === 'deepseek') return { thinking: { type: 'disabled' } };
+  if (id === 'openai') return {};
   if (id === 'gemini') return { reasoning_effort: 'none' };
   if (id === 'openrouter') return { reasoning: { effort: 'none' } };
-  return {};
+  return { thinking: { type: 'disabled' } };
 }

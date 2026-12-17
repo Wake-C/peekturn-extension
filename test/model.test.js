@@ -71,10 +71,23 @@ test('Gemini, OpenRouter, and Custom providers apply provider-specific params an
       customBody = body;
     })
   );
-  assert.equal('thinking' in customBody, false);
+  assert.deepEqual(customBody.thinking, { type: 'disabled' });
   assert.equal('reasoning' in customBody, false);
   assert.equal('reasoning_effort' in customBody, false);
   assert.equal(detectProvider('https://gateway.example.com/v1'), 'custom');
+  assert.deepEqual(providerExtraParams('https://gateway.example.com/v1/chat/completions'), { thinking: { type: 'disabled' } });
+
+  let localBody;
+  await explain(
+    { endpoint: 'http://localhost:11434/v1', model: 'qwen3:8b', apiKey: 'ollama' },
+    { selection: 'hello' },
+    provider(answer, (url, body) => {
+      assert.equal(url, 'http://localhost:11434/v1/chat/completions');
+      localBody = body;
+    })
+  );
+  assert.deepEqual(localBody.thinking, { type: 'disabled' });
+  assert.deepEqual(providerExtraParams('http://localhost:11434/v1/chat/completions'), { thinking: { type: 'disabled' } });
   assert.deepEqual(providerExtraParams('https://api.openai.com/v1/chat/completions'), {});
 });
 
@@ -84,6 +97,7 @@ test('disableThinking: false omits thinking/reasoning params for every provider'
     { endpoint: 'https://api.deepseek.com/v1', model: 'deepseek-chat', apiKey: 'ds-test' },
     { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', apiKey: 'gm-test' },
     { endpoint: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', apiKey: 'or-test' },
+    { endpoint: 'https://gateway.example.com/v1', model: 'my-model', apiKey: 'cust-test' },
     { endpoint: 'http://localhost:11434/v1', model: 'qwen3:8b', apiKey: 'ollama' }
   ];
   for (const cfg of endpoints) {
@@ -99,18 +113,20 @@ test('disableThinking: false omits thinking/reasoning params for every provider'
 });
 
 test('retries once without optional reasoning params on HTTP 400', async () => {
-  const bodies = [];
-  const flakyFetch = async (url, init) => {
-    const body = JSON.parse(init.body);
-    bodies.push(body);
-    if (bodies.length === 1) return { ok: false, status: 400 };
-    return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer) } }] }) };
-  };
-  const result = await explain(config, { selection: 'hello' }, flakyFetch);
-  assert.equal(bodies.length, 2);
-  assert.deepEqual(bodies[0].thinking, { type: 'disabled' });
-  assert.equal('thinking' in bodies[1], false);
-  assert.equal(result.term, 'hello');
+  for (const cfg of [config, { endpoint: 'https://strict-proxy.example.com/v1', model: 'my-model', apiKey: 'proxy-key' }]) {
+    const bodies = [];
+    const flakyFetch = async (url, init) => {
+      const body = JSON.parse(init.body);
+      bodies.push(body);
+      if (bodies.length === 1) return { ok: false, status: 400 };
+      return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer) } }] }) };
+    };
+    const result = await explain(cfg, { selection: 'hello' }, flakyFetch);
+    assert.equal(bodies.length, 2);
+    assert.deepEqual(bodies[0].thinking, { type: 'disabled' });
+    assert.equal('thinking' in bodies[1], false);
+    assert.equal(result.term, 'hello');
+  }
 });
 
 test('always uses built-in language-specific prompts and enforces translation policy', async () => {
