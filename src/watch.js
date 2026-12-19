@@ -239,7 +239,7 @@ class WatchSession {
     }
     if (!this.controlStyle) {
       this.controlStyle = element('style');
-      this.controlStyle.textContent = '.peekturn-focus-control{position:relative;border-radius:8px;transition:background-color 140ms ease,transform 120ms ease}.peekturn-focus-control:hover{background-color:rgba(255,255,255,.14)}.peekturn-focus-control[aria-pressed="true"]{background-color:rgba(255,255,255,.18)}.peekturn-focus-control[aria-pressed="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:5px;height:2px;border-radius:2px;background:#4cb78e}.peekturn-focus-control:active{transform:scale(.94)}.peekturn-focus-control:focus-visible{outline:2px solid #fff;outline-offset:-2px}';
+      this.controlStyle.textContent = '.peekturn-focus-control{position:relative;border-radius:8px;transition:background-color 140ms ease,transform 120ms ease}.peekturn-focus-control:hover{background-color:rgba(255,255,255,.14)}.peekturn-focus-control[aria-pressed="true"]{background-color:rgba(255,255,255,.18)}.peekturn-focus-control[aria-pressed="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:5px;height:2px;border-radius:2px;background:#60a5fa}.peekturn-focus-control:active{transform:scale(.94)}.peekturn-focus-control:focus-visible{outline:2px solid #fff;outline-offset:-2px}';
       document.head.append(this.controlStyle);
     }
     const control = element('button');
@@ -328,7 +328,7 @@ class WatchSession {
     const active = this.areCaptionsActive();
     if (this.captionsButton) {
       const label = active ? 'Hide video captions' : 'Show video captions';
-      this.captionsButton.replaceChildren(icon(active ? 'captions' : 'captionsOff'));
+      this.captionsButton.replaceChildren(icon(active ? 'captionsFill' : 'captionsOff'));
       this.captionsButton.setAttribute('aria-pressed', String(active));
       this.captionsButton.setAttribute('aria-label', label);
       this.captionsButton.title = label;
@@ -396,6 +396,7 @@ class WatchSession {
 
   setFollowing(enabled) {
     this.following = enabled;
+    this.followButton.replaceChildren(icon(enabled ? 'followFill' : 'follow'));
     this.followButton.setAttribute('aria-pressed', String(enabled));
     this.followButton.title = enabled ? 'Following playback' : 'Follow playback';
   }
@@ -759,9 +760,20 @@ class WatchSession {
     btn.dataset.speechKey = `${accent}:${text}`;
     btn.dataset.label = label;
     btn.setAttribute('aria-pressed', 'false');
-    btn.append(icon('speaker'), element('span', 'accent-code', accent));
+    btn.append(element('span', 'accent-code', accent));
     if (ipa) btn.append(element('span', 'accent-ipa', ipa));
     return btn;
+  }
+
+  renderPronounceMeta(container, text, usIpa, ukIpa, pos) {
+    container.replaceChildren(
+      this.accentPill(text, 'US', usIpa || ''),
+      element('span', 'meta-sep', '·'),
+      this.accentPill(text, 'UK', ukIpa || '')
+    );
+    if (pos) {
+      container.append(element('span', 'meta-sep', '·'), element('span', 'pos-tag', pos));
+    }
   }
 
   async lookup(word, cue, index, offset, trigger) {
@@ -781,24 +793,29 @@ class WatchSession {
     popup.setAttribute('popover', 'manual');
     popup.tabIndex = -1;
 
+    let spokenWord = word;
     const head = element('header', 'explanation-header');
     const topRow = element('div', 'explanation-top');
     const titleGroup = element('div', 'explanation-title');
     const term = element('h2', '', word);
-    const posTag = element('span', 'pos-tag', '');
-    const modeBadge = element('span', 'mode-badge neutral', '');
-    titleGroup.append(term, posTag, modeBadge);
+    const headSpeak = iconButton('speaker', `Pronounce ${word}`, () => this.pronounce(spokenWord, settings.accent));
+    headSpeak.classList.add('headword-speak', 'speech-button');
+    headSpeak.dataset.speechKey = `${settings.accent}:${word}`;
+    headSpeak.dataset.label = `Pronounce ${word}`;
+    headSpeak.setAttribute('aria-pressed', 'false');
+    titleGroup.append(term, headSpeak);
 
     const headActions = element('div', 'explanation-actions');
+    const modeBadge = element('span', 'mode-badge neutral', '');
     const close = iconButton('close', 'Close explanation', () => {
       this.closeLookup();
       (trigger.isConnected ? trigger : this.overlay).focus({ preventScroll: true });
     });
-    headActions.append(close);
+    headActions.append(modeBadge, close);
     topRow.append(titleGroup, headActions);
 
     const pronounceRow = element('div', 'pronounce-row');
-    pronounceRow.append(this.accentPill(word, 'US', ''), this.accentPill(word, 'UK', ''));
+    this.renderPronounceMeta(pronounceRow, word, '', '', '');
     head.append(topRow, pronounceRow);
 
     const body = element('div', 'explanation-body');
@@ -817,7 +834,7 @@ class WatchSession {
     if (resume) {
       const play = button('', () => { this.closeLookup(); void this.video.play().catch(() => {}); }, 'Resume playback');
       play.className = 'action-button primary';
-      play.append(icon('play'), element('span', '', 'Resume'));
+      play.append(icon('playFill'), element('span', '', 'Resume'));
       foot.append(play);
     } else {
       const done = button('', () => this.closeLookup(), 'Close explanation');
@@ -870,15 +887,20 @@ class WatchSession {
     const a = answer.answer;
     const chinese = settings.language === 'zh';
     const isFreeDict = a.source === 'dictionary' || a.source === 'ecdict';
-    term.textContent = a.term || word;
-    posTag.textContent = a.partOfSpeech || '';
-    modeBadge.textContent = isFreeDict ? 'Dictionary' : 'AI';
-    modeBadge.className = isFreeDict ? 'mode-badge neutral' : 'mode-badge';
+    spokenWord = a.term || word;
+    term.textContent = spokenWord;
+    headSpeak.dataset.speechKey = `${settings.accent}:${spokenWord}`;
+    headSpeak.dataset.label = `Pronounce ${spokenWord}`;
+    headSpeak.setAttribute('aria-label', headSpeak.dataset.label);
+    headSpeak.title = headSpeak.dataset.label;
 
-    pronounceRow.replaceChildren(
-      this.accentPill(a.term || word, 'US', a.usIpa || ''),
-      this.accentPill(a.term || word, 'UK', a.ukIpa || '')
+    modeBadge.className = isFreeDict ? 'mode-badge neutral' : 'mode-badge';
+    modeBadge.replaceChildren(
+      icon(isFreeDict ? 'bookOpen' : 'sparkleFill'),
+      element('span', '', isFreeDict ? 'Dictionary' : 'AI')
     );
+
+    this.renderPronounceMeta(pronounceRow, spokenWord, a.usIpa || '', a.ukIpa || '', a.partOfSpeech || '');
     this.updateSpeechControls();
 
     if (a.matchedFrom) {
@@ -904,13 +926,18 @@ class WatchSession {
 
     if (a.context) {
       const ctxCard = element('div', 'context-card');
-      ctxCard.append(element('h3', 'section-label', chinese ? '语境' : 'Context'), element('p', 'context', a.context));
+      const ctxLine = element('p', 'context');
+      ctxLine.append(
+        element('span', 'context-label', chinese ? '语境' : 'Context'),
+        document.createTextNode(a.context)
+      );
+      ctxCard.append(ctxLine);
       body.append(ctxCard);
     }
 
     if (Array.isArray(a.examples) && a.examples.length) {
       const examples = element('section', 'examples');
-      examples.append(element('h3', 'section-label', chinese ? '例句' : 'Examples'));
+      examples.setAttribute('aria-label', chinese ? '例句' : 'Examples');
       for (const example of a.examples) {
         const row = element('div', 'example'), text = element('div', 'example-text');
         text.append(element('p', '', example.text));
@@ -930,24 +957,27 @@ class WatchSession {
       const appendRelation = (label, raw) => {
         const items = String(raw).split(/[,，]/).map(s => s.trim()).filter(Boolean);
         if (!items.length) return;
-        const row = element('div', 'relation-row');
+        const row = element('span', 'relation-row');
         row.append(element('span', 'relation-label', label));
-        const chips = element('div', 'relation-chips');
+        const chips = element('span', 'relation-chips');
         for (const item of items) chips.append(element('span', 'relation-chip', item));
         row.append(chips);
         relations.append(row);
       };
-      if (a.synonyms) appendRelation(chinese ? '近义词' : 'Synonyms', a.synonyms);
-      if (a.antonyms) appendRelation(chinese ? '反义词' : 'Antonyms', a.antonyms);
+      if (a.synonyms) appendRelation(chinese ? '近义：' : 'Synonyms:', a.synonyms);
+      if (a.antonyms) appendRelation(chinese ? '反义：' : 'Antonyms:', a.antonyms);
       if (relations.children.length) body.append(relations);
     }
 
     if (isFreeDict) {
-      const upsell = button(
-        chinese ? '配置 AI 获取语境释义与整句字幕 →' : 'Set up AI for context & merged sentences →',
-        () => this.openSettings()
-      );
+      const upsell = button('', () => this.openSettings(), chinese ? '配置 AI 获取语境释义与整句字幕' : 'Set up AI for context and merged sentences');
       upsell.className = 'upsell-link';
+      const lead = element('span', 'upsell-lead');
+      lead.append(
+        icon('sparkle'),
+        element('span', '', chinese ? '配置 AI 获取语境释义与整句字幕' : 'Set up AI for context & merged sentences')
+      );
+      upsell.append(lead, icon('caretRight'));
       body.append(upsell);
     }
 
@@ -967,9 +997,11 @@ class WatchSession {
     this.popup?.querySelectorAll('.speech-button').forEach(control => {
       const active = control.dataset.speechKey === this.speakingKey;
       const firstSvg = control.querySelector('svg');
-      const nextIcon = icon(active ? 'stop' : 'speaker');
-      if (firstSvg) { firstSvg.before(nextIcon); firstSvg.remove(); }
-      else control.prepend(nextIcon);
+      if (firstSvg) {
+        const nextIcon = icon(active ? 'stopFill' : 'speaker');
+        firstSvg.before(nextIcon);
+        firstSvg.remove();
+      }
       control.setAttribute('aria-pressed', String(active));
       control.setAttribute('aria-label', active ? 'Stop pronunciation' : control.dataset.label);
       control.title = active ? 'Stop pronunciation' : control.dataset.label;

@@ -1,4 +1,5 @@
 import { providerDisplayName } from './providers.js';
+import { icon } from './icons.js';
 
 const view = document.querySelector('#view');
 const captions = document.querySelector('#captions');
@@ -11,6 +12,7 @@ const comments = document.querySelector('#comments');
 const status = document.querySelector('#status');
 const settingsBtn = document.querySelector('#settings');
 const modeBar = document.querySelector('#mode-bar');
+const modeIcon = document.querySelector('#mode-icon');
 const modeLabel = document.querySelector('#mode-label');
 const modeAction = document.querySelector('#mode-action');
 
@@ -23,12 +25,15 @@ function applyState(state, publicCfg) {
   comments.checked = Boolean(state.comments);
   if (publicCfg) {
     for (const input of langInputs) input.checked = input.value === publicCfg.language;
-    if (publicCfg.hasApiKey) {
+    const aiActive = Boolean(publicCfg.hasApiKey);
+    modeBar.classList.toggle('ai-active', aiActive);
+    modeIcon.replaceChildren(icon(aiActive ? 'sparkleFill' : 'bookOpen'));
+    if (aiActive) {
       modeLabel.textContent = `${providerDisplayName(publicCfg.endpoint)} · ${publicCfg.model}`;
       modeAction.textContent = 'AI active';
     } else {
       modeLabel.textContent = 'Free Dictionary';
-      modeAction.textContent = 'Set up AI →';
+      modeAction.textContent = 'Set up AI';
     }
   }
 }

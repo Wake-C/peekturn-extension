@@ -2,12 +2,12 @@
 
 ytd-app:has(ytd-watch-flexy[data-peekturn-focus]:not([hidden])),
 ytd-watch-flexy[data-peekturn-focus] {
-  background: #F6F5F0;
+  background: #F2F6FC;
 }
 
 ytd-app:has(ytd-watch-flexy[data-peekturn-dark]:not([hidden])),
 ytd-watch-flexy[data-peekturn-dark] {
-  background: #111315;
+  background: #101318;
 }
 
 ytd-app:has(ytd-watch-flexy[data-peekturn-focus]:not([hidden])) #masthead-container {

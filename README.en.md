@@ -63,6 +63,6 @@ npm run check
 
 ## License
 
-This project is licensed under the [Apache License 2.0](LICENSE). The ISC and MIT notices for Lucide and its Feather-derived icons are retained in the [icon license](licenses/LICENSE-Lucide.txt).
+This project is licensed under the [Apache License 2.0](LICENSE). Interface icons use [Phosphor Icons](https://phosphoricons.com/) under the MIT License; see the [icon license](licenses/LICENSE-Phosphor.txt).
 
 The demo uses Stanford's [Steve Jobs' 2005 Stanford Commencement Address](https://www.youtube.com/watch?v=UF8uR6Z6KLc). Video imagery and YouTube branding are not covered by this project's software license. See [NOTICE](NOTICE) for provenance and rights information.

@@ -9,9 +9,10 @@ and shared icon geometry derive from the Peekturn Android application.
 The browser implementation and documentation are distributed under Apache-2.0.
 See LICENSE.
 
-The outlined interface icons use Lucide geometry with Peekturn's 1.8px stroke.
-Lucide's original copyright and license notices are retained in
-licenses/LICENSE-Lucide.txt.
+The interface icons use official Phosphor Icons (@phosphor-icons/core@2.1.1,
+Regular and Fill weights) under the MIT License.
+Phosphor Icons' original copyright and license notice are retained in
+licenses/LICENSE-Phosphor.txt.
 
 Free English dictionary definitions are fetched on demand from the Free
 Dictionary API (https://dictionaryapi.dev/), derived from Wiktionary content

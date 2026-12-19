@@ -1,12 +1,15 @@
 import { DEFAULTS, normalizeSettings, hasConfiguredAi } from './settings.js';
 import { endpointUrl, originPattern } from './model.js';
 import { getPreset, detectProvider, providerDisplayName } from './providers.js';
+import { icon } from './icons.js';
 
 const form = document.querySelector('#settings');
 const status = document.querySelector('#status');
 const test = document.querySelector('#test');
 const aiPill = document.querySelector('#ai-pill');
+const aiPillIcon = document.querySelector('#ai-pill-icon');
 const aiPillLabel = document.querySelector('#ai-pill-label');
+const advancedAi = document.querySelector('#advanced-ai');
 const presetInputs = Array.from(document.querySelectorAll('input[name="preset"]'));
 const field = name => form.elements.namedItem(name);
 
@@ -23,18 +26,21 @@ function values() {
 }
 
 function updateHeaderPill(settings) {
-  if (hasConfiguredAi(settings)) {
+  const configured = hasConfiguredAi(settings);
+  if (configured) {
     aiPillLabel.textContent = `${providerDisplayName(settings.endpoint)} · AI active`;
     aiPill.classList.add('active');
   } else {
     aiPillLabel.textContent = 'Free Dictionary';
     aiPill.classList.remove('active');
   }
+  aiPillIcon.replaceChildren(icon(configured ? 'sparkleFill' : 'bookOpen'));
 }
 
 function syncPresetFromEndpoint(endpoint) {
   const detected = detectProvider(endpoint);
   for (const input of presetInputs) input.checked = input.value === detected;
+  if (detected === 'custom' && advancedAi) advancedAi.open = true;
 }
 
 function validate(settings) {
@@ -55,10 +61,13 @@ for (const input of presetInputs) {
     if (preset.id !== 'custom') {
       field('endpoint').value = preset.endpoint;
       field('model').value = preset.model;
-    } else if (detectProvider(field('endpoint').value) !== 'custom') {
-      field('endpoint').value = '';
-      field('model').value = '';
-      field('endpoint').focus();
+    } else {
+      if (advancedAi) advancedAi.open = true;
+      if (detectProvider(field('endpoint').value) !== 'custom') {
+        field('endpoint').value = '';
+        field('model').value = '';
+        field('endpoint').focus();
+      }
     }
     updateHeaderPill(values());
   });
@@ -128,6 +137,7 @@ try {
     else control.value = value;
   }
   syncPresetFromEndpoint(settings.endpoint);
+  if (advancedAi && settings.disableThinking === false) advancedAi.open = true;
   updateHeaderPill(settings);
   requestAnimationFrame(() => { document.documentElement.dataset.ready = ''; });
 } catch {

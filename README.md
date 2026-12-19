@@ -63,6 +63,6 @@ npm run check
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE)。Lucide 图标及其 Feather 来源图标的 ISC、MIT 声明见[图标许可证](licenses/LICENSE-Lucide.txt)。
+本项目采用 [Apache License 2.0](LICENSE)。界面图标使用 [Phosphor Icons](https://phosphoricons.com/)（MIT 许可），见[图标许可证](licenses/LICENSE-Phosphor.txt)。
 
 演示视频来自 Stanford 发布的 [Steve Jobs 2005 年斯坦福毕业演讲](https://www.youtube.com/watch?v=UF8uR6Z6KLc)，视频及 YouTube 品牌不属于本项目的软件许可证范围。来源和权利说明见 [NOTICE](NOTICE)。

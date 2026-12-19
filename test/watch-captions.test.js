@@ -438,7 +438,12 @@ test('positions rich explanation popover above bottom captions without artificia
     popup.scrollHeight = 440;
     popup.offsetHeight = 440;
     h.env.window.dispatchEvent(new h.env.Event('resize'));
-    // Verify relation chips rendered for synonyms & antonyms.
+    // Verify hugging speaker button sits beside headword, left-accent context strip, and editorial inline relations.
+    const titleGroup = popup.querySelector('.explanation-title');
+    assert.ok(titleGroup.querySelector('h2'));
+    assert.ok(titleGroup.querySelector('.headword-speak'), 'Expected circular Phosphor speaker hugging headword');
+    const contextCard = popup.querySelector('.context-card');
+    assert.ok(contextCard && contextCard.querySelector('.context-label'), 'Expected borderless left-accented context strip');
     const chips = popup.querySelectorAll('.relation-chip').map(n => n.textContent);
     assert.deepEqual(chips, ['putting the pieces together', 'seeing the bigger picture', 'missing the connection']);
     // Placed above caption (top='auto', bottom > 0) and maxHeight exceeds old 480px cap.
