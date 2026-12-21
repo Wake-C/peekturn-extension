@@ -4,7 +4,7 @@ This document is the single source of truth for visual design, tokens, iconograp
 
 ## 1. Visual Direction & Principles
 
-- **Family parity with Peekturn Android**: Share the same **Crystal Liquid Glass** (light) and **Focus Dark** obsidian frost (dark) surface language, **cobalt `#0066DC`** brand accent, **A1 Satin Sharp 3D** yellow app icon, and **Phosphor Icons (MIT)** UI iconography.
+- **Family parity with Peekturn Android**: Share the same **Crystal Liquid Glass** (light) and **Focus Dark** obsidian frost (dark) surface language, **cobalt `#0066DC`** brand accent, **Cat 2 · Pale Cream Layered Paper Cat** app icon, and **Phosphor Icons (MIT)** UI iconography.
 - **Editorial restraint ("de-slop")**: Prioritize crisp typographic hierarchy, clean hairline dividers, and generous breathing room. Avoid nested card-inside-card clutter, decorative pill bloat, and unnecessary helper copy — let the layout explain itself.
 - **Calm zero-config FTUE**: When no AI key is configured, show a quiet Free Dictionary status pill (`Free · AI setup` / `Free Dictionary`) rather than error banners or blocking setup modals.
 - **WCAG AA contrast**: All interactive text, labels, links, and active accent fills must meet at least `4.5:1` contrast in both light and dark themes.
@@ -30,8 +30,9 @@ This document is the single source of truth for visual design, tokens, iconograp
 
 ## 3. App Icon Specification
 
-- **Artwork**: **A1 Satin Sharp 3D** peeking tuxedo cat over an open orange book on a warm sunny yellow background (`#FBD149`).
-- **Rendering quality**: Sharp, dimensional 3D shading with smooth satin highlights — zero ugly crease lines, zero muddy outer strokes, and clean silhouette separation at every exported size (`16px`, `32px`, `48px`, `128px`).
+- **Artwork**: **Cat 2 · Pale Cream Layered Paper Cat** (`ios-cat-2-pale-cream.jpg`) — peeking tuxedo cat over an open layered paper book on a soft pale cream gradient background (`#FAF3E1` top-left → `#F8F1DE` top-center → `#F1E3BE` bottom-right; median `#F6EDD2`).
+- **Sampled palette**: Charcoal fur `#202731`, peach inner ears `#D4997B`, cream pages `#F9F1DE`, terracotta cover `#C47B52`, spine `#BC724B`.
+- **Rendering & framing**: Continuous superellipse squircle (`p = 4.5`) with an 82% subject-framed crop (`770×770` centered at `(512, 524)`), Lanczos resampling, gentle unsharp mask on `16px`/`32px`/`48px`, and a subtle `#202731` inner hairline (~7–9% alpha) on `32px`/`48px`/`128px` for crisp separation against light Chrome toolbars.
 - **Usage**: Toolbar action (`16`, `32`), extension management & CWS store (`48`, `128`), Settings header mark, Transcript header mark, and the YouTube player Focus Mode button.
 
 ## 4. In-App Icon System

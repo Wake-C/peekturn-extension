@@ -7,7 +7,7 @@
 Read the relevant single-source-of-truth doc before making changes:
 
 - **[CONTEXT.md](./CONTEXT.md)** — Canonical domain glossary (use these exact terms in prose, UI copy, and code reviews).
-- **[DESIGN.md](./DESIGN.md)** — Visual system, Crystal Liquid Glass / Focus Dark rules, `#0066DC` cobalt tokens, A1 yellow 3D icon spec, Phosphor Regular+Fill icon contract, and single-pass zero-scroll Lookup Popover spec.
+- **[DESIGN.md](./DESIGN.md)** — Visual system, Crystal Liquid Glass / Focus Dark rules, `#0066DC` cobalt tokens, Cat 2 pale cream layered paper cat icon spec (`#F6EDD2` median), Phosphor Regular+Fill icon contract, and single-pass zero-scroll Lookup Popover spec.
 - **[docs/adr/](./docs/adr/)** — Architecture Decision Records:
   - [0001 — Visual and Icon Parity with Peekturn Android](./docs/adr/0001-visual-and-icon-parity-with-peekturn-android.md)
   - [0002 — Single-Pass Dynamic Lookup Popover](./docs/adr/0002-single-pass-dynamic-lookup-popover.md)
@@ -46,5 +46,5 @@ Load the repo root directly in `chrome://extensions` (**Load unpacked**) for man
 2. **Chrome Web Store Compliance**: Keep `manifest.json` minimal (`permissions: ["storage", "tts"]`, fixed `host_permissions` only for YouTube and `api.dictionaryapi.dev`, on-demand `optional_host_permissions` for BYOK providers), zero remote executable code, and zero telemetry.
 3. **YouTube CC Respect**: Never force YouTube's CC toggle on when the user starts with CC off; keep signed `/api/timedtext` URLs strictly in `MAIN`-world memory.
 4. **AI Compatibility & Options Hygiene**: Keep prompts internal in `src/prompts.js` (do not re-expose prompt editors in Options). Keep `disableThinking: true` by default — including `thinking: { type: "disabled" }` for Custom/proxy endpoints — with the single HTTP 400 fallback retry. Bump `POLICY` in `src/merge-cache.js` if merge prompt or partition ceilings change.
-5. **Visual, Icon & Popover Contracts**: Follow [DESIGN.md](./DESIGN.md) strictly — A1 `#FBD149` 3D icon, Phosphor Regular+Fill (MIT) UI icons (no hand-coded SVG paths, no 20%-alpha duotone, no Lucide regressions), high-readability Crystal Liquid Glass / Focus Dark with `#0066DC` cobalt (WCAG AA `>= 4.5:1`), and single-pass dynamically sized zero-scroll Lookup Popover.
+5. **Visual, Icon & Popover Contracts**: Follow [DESIGN.md](./DESIGN.md) strictly — Cat 2 pale cream layered paper cat icon (`#F6EDD2` median), Phosphor Regular+Fill (MIT) UI icons (no hand-coded SVG paths, no 20%-alpha duotone, no Lucide regressions), high-readability Crystal Liquid Glass / Focus Dark with `#0066DC` cobalt (WCAG AA `>= 4.5:1`), and single-pass dynamically sized zero-scroll Lookup Popover.
 6. **Commercial-Safe Licensing & Packaging**: Bundled assets must use commercial-safe permissive licenses (MIT, ISC, Apache-2.0) with attribution in `NOTICE` and `licenses/`. Keep `manifest.json` and `package.json` versions identical and ensure any new runtime files are included in `scripts/package.mjs`'s allowlist.
