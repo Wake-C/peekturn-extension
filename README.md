@@ -1,68 +1,101 @@
 <div align="center">
-  <img src="icons/icon128.png" width="72" height="72" alt="Peekturn 图标">
+  <img src="icons/icon128.png" width="76" height="76" alt="Peekturn 图标">
   <h1>Peekturn for YouTube</h1>
-  <p>看视频，读完整的英文句子。</p>
-  <p>简体中文 · <a href="README.en.md">English</a></p>
-  <p>Chrome Manifest V3 · Apache-2.0</p>
+  <p>在 YouTube 上阅读完整的英文句子，点击即可查词与理解语境。</p>
+  <p><strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://wake-c.github.io/zh/projects/peekturn-extension/">项目主页</a></p>
+  <p><code>v0.3.3</code> · Chrome / Brave Manifest V3 · 零构建纯 ES Modules · Apache-2.0</p>
 </div>
 
-![Peekturn 的视频字幕、单词解释和逐字稿](docs/media/watch-demo.gif)
+<p align="center">
+  <img src="docs/images/zh-youtube-lookup.png" width="880" alt="Peekturn for YouTube 展示整句英文字幕、右侧逐字稿与中文语境释义弹窗">
+</p>
 
-<p align="center"><sub>真实扩展录屏 · 12.5 秒 · 约 2 MB · GIF 无声音</sub></p>
+## 解决什么问题
 
-Peekturn 是一个独立的 Chrome 扩展，和 Android 版 [Peekturn](https://github.com/Wake-C/peekturn) 属于同一系列。在 YouTube 上点击字幕或逐字稿中的单词，即可查看结合上下文的解释。
+YouTube 原生英文字幕常被切分成零碎短句，遇到习语或生词时切换标签页查词会打断观看节奏。
 
-## 边看边读
+**Peekturn for YouTube** 是 **Peekturn** 产品系列的桌面浏览器伴侣（与 Android 版 [Peekturn](https://github.com/Wake-C/peekturn) 同源）。它将零散的字幕片段整理为完整句子，在播放器与逐字稿中提供贴近点击词的单次渲染、无内部滚动条查词卡片，并兼顾零配置开箱即用与可选 BYOK AI 深度解析。
 
-- **完整句子**：默认用模型辅助合并字幕片段，同时用于视频字幕和右侧逐字稿。分组有长度和时间限制，保留原字幕文本。合并结果会在本机缓存，重新打开相同视频可直接复用；字幕、模型或合并规则变化时重新合并。合并进行中或不可用时，界面会说明并显示原始字幕。
-- **点词解释**：点一个词，如果它属于固定表达，弹窗会尝试解释整个表达。核心释义讲通用含义，语境解释只讲点击处，并配两条例句。
-  解释卡贴着点中的单词出现，靠近窗口边缘时会自动调整位置。
-- **听发音**：默认自动朗读所选单词，可选美音或英音。单词和例句旁的扬声器按钮可以播放或停止朗读。
-- **控制播放**：查词时视频暂停。点击弹窗外会关闭解释，并恢复查词前正在播放的视频；原先暂停的视频保持暂停。关闭按钮仍会保持暂停，也可以手动重播当前句子或继续播放。
-- **跟读逐字稿**：当前句固定在第 3 行，上方留两句回看，下方始终留出空间，短面板或换行字幕也不会被切掉。点击时间戳可以跳转。手动滚动时暂停跟随，停下后自动回到当前句，也可点跟随按钮立即返回。顶部的复制图标可复制全文，不含时间戳。
-  下方逐字稿在播放器下方两侧等距留白，标题、行分隔线和当前句高亮共用同一宽度；窄窗口下自动铺开。
-- **专注模式**：播放器右下角的专注按钮一点进入、再点退出，不必打开扩展菜单；扩展图标里的 **Focus mode** 效果相同。逐字稿可选 **Right**（右侧）、**Below**（下方）或 **Hidden**（收起）；下方逐字稿随窗口高度伸缩。**Focus background** 默认白色，可切暗色。开启 **Show comments in Focus mode** 可在底部查看评论，评论保留 YouTube 原生主题。偏好会在下次打开视频时恢复。窄窗口和 YouTube 剧院模式下，右侧逐字稿会暂时移到下方。
-  暗色专注背景和播放器底部一样使用纯黑，评论仍保留 YouTube 自己的配色。
+界面采用 Crystal Liquid Glass（浅色）与 Focus Dark（纯黑）视觉体系，统一使用 `#0066DC` 钴蓝强调色、Cat 2 奶白折纸猫图标与 Phosphor Icons（Regular + Fill），在亮暗视频画面上都保持高可读性。
+
+## 界面预览
+
+<table>
+  <tr>
+    <th align="center">工具栏弹窗（Toolbar Popup）</th>
+    <th align="center">设置页面（Settings Page）</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/zh-popup.png" width="280" alt="Peekturn 工具栏弹窗，已选择简体中文解释语言并显示免费词典状态"></td>
+    <td align="center"><img src="docs/images/zh-options.png" width="460" alt="Peekturn 设置页面，已配置 DeepSeek BYOK AI 与简体中文解释语言"></td>
+  </tr>
+</table>
+
+<sub>以上截图均基于 v0.3.3 真实 HTML / CSS / JS 渲染。扩展控制项使用简洁的英文标签，释义语言可在弹窗与设置页切换 <code>English</code> 或 <code>简体中文</code>。</sub>
+
+## 核心特性
+
+- **零配置免费词典（开箱即用）**：无需注册账号或填写 API Key，安装即可查词。英文释义来自 [Free Dictionary API](https://dictionaryapi.dev/)（基于 Wiktionary，本地缓存最多 500 条）；简体中文释义 **100% 离线** 运行，内置精简版 [ECDICT](https://github.com/skywind3000/ECDICT)（约 3.2 万高频词，MIT 许可），支持词形还原回退。
+- **可选 BYOK AI 语境释义与整句合并**：支持 OpenAI 兼容接口，内置 **OpenAI**、**Gemini**、**DeepSeek**、**OpenRouter** 与 **Custom** 预设。
+  - **整句合并**：保留原始字幕文本不改写，仅按语义边界合并，严控间隔 `≤ 1s`、时长 `≤ 12s`、词数 `≤ 30`。合并结果按内容指纹本地缓存，重开视频直接复用；加载或不可用时自动显示原始字幕。
+  - **语境释义**：点击固定表达中的任意词可识别完整短语/习语，呈现通用核心释义、左侧色条语境说明（Context Strip）、双例句及近反义词。
+  - **单次渲染无滚动**：查词卡片贴近所点词语自动避让边缘，按内容动态计算高度，避免内部滚动条。
+  - **低延迟默认**：默认关闭推理/思考模式（`disableThinking: true`），遇到不支持相关参数的端点自动触发一次 HTTP 400 回退重试。
+- **分层发音与播放联动**：单词优先播放 Wiktionary 真人音频，失败后平滑回退至优选的 `chrome.tts` 语音（自动过滤新奇/搞怪声音）；例句与多词短语直接使用 `chrome.tts`。支持美音（`US`）/ 英音（`UK`）与自动朗读。查词时视频自动暂停，点击弹窗外恢复查词前的播放状态；关闭按钮保持暂停，也可一键 **Replay** 或 **Resume**。
+- **跟读逐字稿与专注模式**：
+  - 逐字稿支持 **Right**（右侧）、**Below**（下方）或 **Hidden**（收起）。当前句固定在第 3 行，上方留出两句回看；点击时间戳跳转，手动滚动时暂缓跟随，顶部支持一键复制全文（不含时间戳）。
+  - 点击播放器右下角的 Peekturn 专注按钮或工具栏弹窗中的 **Focus mode** 开关即可进入专注模式。支持浅色 / 深色背景与可选评论区（评论区保留 YouTube 原生配色）。
+- **尊重原生 CC 状态**：不强行打开用户原本关闭的 YouTube 字幕。
 
 ## 安装
 
-1. 从 [GitHub Releases](https://github.com/Wake-C/peekturn-extension/releases/latest) 下载 `peekturn-extension-版本号.zip` 并解压。
-2. 在 Chrome 打开 `chrome://extensions`，开启右上角的**开发者模式**。
-3. 点击**加载已解压的扩展程序**，选择解压后包含 `manifest.json` 的文件夹。
+### 方式一：Release 压缩包（推荐）
 
-直接加载即可，无需安装 npm 依赖或构建。点击 Chrome 工具栏中的 Peekturn 图标可打开设置。
+1. 从 [GitHub Releases](https://github.com/Wake-C/peekturn-extension/releases/latest) 下载 `peekturn-extension-0.3.3.zip` 并解压。
+2. 在 Chrome 或 Brave 打开 `chrome://extensions`，开启右上角**开发者模式**。
+3. 点击**加载已解压的扩展程序**，选择包含 `manifest.json` 的文件夹。
 
-## 配置模型
+### 方式二：从源码加载
 
-<p align="center"><img src="docs/media/settings.png" width="480" alt="Peekturn 设置页面，API 密钥留空"></p>
+克隆本仓库后直接在 `chrome://extensions` 中加载仓库根目录即可。项目为纯 ES Modules，**零运行时依赖，无需 npm install 或构建**。
 
-1. 自备模型 API 密钥。默认 Provider endpoint 是 `https://api.deepseek.com`，默认 Model 是 `deepseek-chat`；也可以填写支持 JSON 输出的 OpenAI 兼容 HTTPS 服务及其模型。
-2. 在设置页填写 **Provider endpoint**、**Model** 和 **API key**，点击 **Save settings**。如果 Chrome 请求访问服务商地址，请允许。
-3. 点击 **Test connection**，确认模型返回有效的结构化结果。然后打开有英文字幕的 YouTube 视频；必要时先打开 YouTube 字幕。
+## 配置可选 AI（BYOK）
 
-设置页还可以调整解释语言、发音和句子合并。服务商的使用费用及数据处理方式取决于你选择的服务。
+不配置 AI 时，Peekturn 默认使用**免费词典模式**。需要整句合并和语境释义时：
 
-## 隐私与限制
+1. 点击浏览器工具栏中的 **Peekturn** 图标，点击右上角 **Settings**（或模式条上的 **Set up AI**）。
+2. 在 **AI Provider** 中选择预设（**OpenAI**、**Gemini**、**DeepSeek**、**OpenRouter** 或 **Custom**），填入 **Model** 与 **API key**。如需自定义接口或调整推理开关，展开 **Endpoint & reasoning**。
+3. 点击 **Save settings**；当浏览器请求该服务商域名权限时，选择允许。
+4. 点击 **Test connection**，确认返回有效的结构化结果。打开带英文字幕的 YouTube 视频即可开始使用。
 
-API 密钥保存在 Chrome 本地扩展存储中，不是操作系统加密保险库；扩展不会把密钥暴露给网页。查词时，所选单词、附近字幕、视频标题和时间戳会发给所配置的模型服务商；启用句子合并时，字幕片段也会发给该服务商。扩展本身不发送应用遥测数据。
+API 费用与服务商数据处理政策取决于你选择的服务。
 
-合并缓存只保存内容指纹、分组边界和时间信息，最多保留 30 天。缓存限制为 1 MiB，超出限制时优先清理最久未使用的结果。
+## 隐私与权限
 
-朗读使用 Chrome 的文字转语音功能，可用声音因浏览器和操作系统而异，部分声音可能需要联网。模型解释和合并需要可用的模型服务，不承诺离线 AI 功能。
+- **本地凭据隔离**：`chrome.storage.local` 锁定为 `TRUSTED_CONTEXTS`，API 密钥不会暴露给网页或内容脚本；签名字幕地址仅保留在页面 `MAIN` 世界内存中，不落盘。
+- **最小权限原则**：固定主机权限仅包含 `https://www.youtube.com/*` 与 `https://api.dictionaryapi.dev/*`；BYOK 服务商域名通过 `optional_host_permissions` 按需申请。
+- **仅哈希缓存，零遥测**：合并缓存仅保存内容指纹、分组边界与时间信息（30 天 / 256 条 / 1 MiB LRU 淘汰），不含字幕原文或密钥。扩展不发送任何应用遥测。
+- **数据流向**：使用免费英文词典时仅查询所选词；使用离线 ECDICT 时不产生网络请求；启用 BYOK AI 后，查词会向你配置的服务商发送所选词、附近字幕、视频标题与时间戳，启用整句合并时也会发送字幕片段。完整说明见 [docs/privacy.html](docs/privacy.html)。
 
-扩展需要视频提供英文字幕，也依赖可能变化的 YouTube 内部字幕接口。它不绕过 YouTube 的访问限制。
+扩展依赖视频提供的英文字幕及 YouTube 内部字幕接口（可能随 YouTube 变更），不绕过任何访问限制。
 
-## 开发
+## 开发与文档
 
-加载扩展不需要构建。运行项目检查建议使用 Node.js 22：
+加载扩展无需构建。运行检查与打包建议使用 Node.js 22+：
 
 ```sh
-npm test
-npm run check
+npm run check     # 对核心 ESM 模块执行 node --check 语法检查
+npm test          # 运行 node --test test/*.test.js 单元与集成测试
+npm run package   # 校验版本号并生成 dist/peekturn-extension-0.3.3.zip
 ```
 
-## 许可证
+设计与架构文档：[CONTEXT.md](CONTEXT.md)（领域术语） · [DESIGN.md](DESIGN.md)（视觉与交互规范） · [docs/adr/](docs/adr/)（架构决策记录）。
 
-本项目采用 [Apache License 2.0](LICENSE)。界面图标使用 [Phosphor Icons](https://phosphoricons.com/)（MIT 许可），见[图标许可证](licenses/LICENSE-Phosphor.txt)。
+## 许可证与致谢
 
-演示视频来自 Stanford 发布的 [Steve Jobs 2005 年斯坦福毕业演讲](https://www.youtube.com/watch?v=UF8uR6Z6KLc)，视频及 YouTube 品牌不属于本项目的软件许可证范围。来源和权利说明见 [NOTICE](NOTICE)。
+- 本项目代码采用 [Apache License 2.0](LICENSE)。
+- 界面图标使用 [Phosphor Icons](https://phosphoricons.com/)（MIT 许可），见 [licenses/LICENSE-Phosphor.txt](licenses/LICENSE-Phosphor.txt)。
+- 离线中文词典数据来自 [ECDICT](https://github.com/skywind3000/ECDICT)（MIT 许可），见 [licenses/LICENSE-ECDICT.txt](licenses/LICENSE-ECDICT.txt)。
+- 在线英文词典与部分发音音频来自 [Free Dictionary API](https://dictionaryapi.dev/)（源自 Wiktionary，CC BY-SA 3.0 / 4.0）。
+
+完整来源与商标声明见 [NOTICE](NOTICE)。
