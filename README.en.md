@@ -1,22 +1,36 @@
 <div align="center">
-  <img src="icons/icon128.png" width="76" height="76" alt="Peekturn icon">
+  <img src="icons/icon128.png" width="84" height="84" alt="Peekturn">
   <h1>Peekturn for YouTube</h1>
-  <p>Read complete English sentences on YouTube, with instant lookups in context.</p>
-  <p><a href="README.md">中文</a> · <strong>English</strong> · <a href="https://wake-c.github.io/projects/peekturn-extension/">Project Page</a></p>
-  <p><code>v0.3.3</code> · Chrome / Brave Manifest V3 · Zero-Build ES Modules · Apache-2.0</p>
+  <p><strong>YouTube English caption merging, synced transcripts, and click-to-explain lookups for Chrome and Brave</strong></p>
+  <p><a href="README.md">中文</a> · English · <a href="https://wake-c.github.io/projects/peekturn-extension/">Project Page</a></p>
+  <p>
+    <img src="https://img.shields.io/badge/version-0.3.3-0066DC?style=flat-square" alt="version 0.3.3">
+    <img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Brave-1F2937?style=flat-square" alt="Chrome and Brave">
+    <img src="https://img.shields.io/badge/Manifest-V3-334155?style=flat-square" alt="Manifest V3">
+    <img src="https://img.shields.io/badge/license-Apache--2.0-2E7D32?style=flat-square" alt="Apache-2.0">
+  </p>
 </div>
 
 <p align="center">
-  <img src="docs/images/en-youtube-lookup.png" width="880" alt="Peekturn for YouTube showing merged English captions, interactive transcript, and an English contextual lookup popover">
+  <img src="docs/images/en-youtube-lookup.png" width="880" alt="Peekturn for YouTube merged English captions, interactive transcript, and English contextual lookup popover">
 </p>
 
-## Why Peekturn
+## Features
 
-YouTube auto-generated English captions break sentences into short, choppy fragments. Stopping to look up an idiom in another tab breaks your focus.
+- **Free dictionaries**: Query Wiktionary for English or bundled ECDICT offline for Chinese without keys.
+- **Sentence merging**: Optional AI groups raw cues into sentences without altering text, cached locally.
+- **Contextual lookup**: Click any word or idiom for meaning, context note, examples, and relations.
+- **Tiered pronunciation**: Play Wiktionary audio for words; fall back to ranked Chrome TTS voices.
+- **Synced transcript**: Anchor active cue on row three; seek by timestamp or copy text.
+- **Focus mode**: Hide page chrome with light/dark themes, optional comments, and pause sync.
 
-**Peekturn for YouTube** is the desktop Chrome and Brave companion in the **Peekturn** family (alongside [Peekturn for Android](https://github.com/Wake-C/peekturn)). It merges raw cues into complete sentences, opens a single-pass, zero-scroll lookup popover beside the clicked word, and works out of the box with zero-config free dictionaries or optional BYOK AI.
+## Quick Start
 
-The interface follows Peekturn's Crystal Liquid Glass (light) and Focus Dark (pure black) visual system with `#0066DC` cobalt accents, the Cat 2 pale-cream layered paper cat icon, and Phosphor Icons (Regular + Fill) for high contrast over any video frame.
+1. Download `peekturn-extension-0.3.3.zip` from [GitHub Releases](https://github.com/Wake-C/peekturn-extension/releases/latest) and extract it.
+2. Open `chrome://extensions` in Chrome or Brave and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder that contains `manifest.json`.
+
+You can also clone this repository and load it directly; there are no runtime dependencies or build steps. Videos need English captions, and the extension leaves YouTube's CC toggle off if you started with it off.
 
 ## Screenshots
 
@@ -26,76 +40,68 @@ The interface follows Peekturn's Crystal Liquid Glass (light) and Focus Dark (pu
     <th align="center">Settings Page</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/en-popup.png" width="280" alt="Peekturn toolbar popup with English explanation language selected and Free Dictionary active"></td>
-    <td align="center"><img src="docs/images/en-options.png" width="460" alt="Peekturn settings page configured for DeepSeek BYOK AI with English explanation language"></td>
+    <td align="center"><img src="docs/images/en-popup.png" width="260" alt="Peekturn toolbar popup with English explanation language selected"></td>
+    <td align="center"><img src="docs/images/en-options.png" width="440" alt="Peekturn settings page configured for DeepSeek with English explanation language"></td>
   </tr>
 </table>
 
-<sub>Captured from live v0.3.3 HTML / CSS / JS. Controls use concise English labels, and explanation output can be switched between <code>English</code> and <code>简体中文</code> in both the popup and settings page.</sub>
+<sub>Rendered from live v0.3.3 code. Control labels are in English; explanation output can be switched between <code>English</code> and <code>简体中文</code> in the popup and settings page.</sub>
 
-## Features
+<details>
+<summary><strong>Optional AI Setup (BYOK)</strong></summary>
 
-- **Zero-config Free Dictionary Mode:** Works immediately without an account or API key. English lookups query [Free Dictionary API](https://dictionaryapi.dev/) (Wiktionary CC BY-SA, cached up to 500 entries). Simplified Chinese lookups run **100% offline** from a compact bundled [ECDICT](https://github.com/skywind3000/ECDICT) dataset (~32k ranked words, MIT) with lemmatization fallback.
-- **Optional BYOK AI Mode:** Connect any OpenAI-compatible provider using built-in presets for **OpenAI**, **Gemini**, **DeepSeek**, **OpenRouter**, or **Custom** HTTP/HTTPS endpoints.
-  - **Sentence merging:** Combines consecutive raw cues at sentence boundaries without rewriting source text (strict ceilings: `≤ 1s` gap, `≤ 12s` duration, `≤ 30` words). Partitions are cached locally by hash and reused on repeat visits. Raw cues stay visible whenever merging is pending or unavailable.
-  - **Contextual lookup:** Clicking any word inside a fixed expression or idiom explains the whole headword, pairing a concise core meaning with a left-accented Context Strip, two examples, and synonyms/antonyms.
-  - **Single-pass zero-scroll popover:** Sizes dynamically to its content without internal scrollbars and repositions cleanly away from window edges.
-  - **Fast defaults:** Thinking/reasoning mode is disabled by default (`disableThinking: true`) with a single automatic HTTP 400 fallback retry for endpoints that reject extra parameters.
-- **Tiered pronunciation and playback sync:** Isolated English words try public Wiktionary audio first, then fall back seamlessly to ranked `chrome.tts` voices (filtering out novelty system voices). Examples and multi-word phrases use `chrome.tts` directly. Supports `US` and `UK` accents plus optional auto-pronounce. Looking up a word pauses playback; clicking outside resumes only if Peekturn interrupted playback, while the close button keeps it paused. Use **Replay** or **Resume** directly on the card.
-- **Interactive transcript and Focus Mode:**
-  - Place the transcript **Right**, **Below**, or **Hidden**. The active cue stays anchored on the third visible row with two lines above for review. Timestamps seek playback, manual scrolling pauses follow briefly, and one click copies the full transcript without timestamps.
-  - Toggle Focus Mode from the player bar icon or the toolbar popup's **Focus mode** switch. Choose light or dark backgrounds, with optional comments preserved in YouTube's native theme.
-- **Respects native CC state:** Never forces YouTube captions on when the user starts with CC turned off.
+Without an API key, Peekturn runs in Free Dictionary mode. To enable sentence merging and contextual AI explanations:
 
-## Install
+1. Click the Peekturn toolbar icon and open **Settings** (or **Set up AI**).
+2. Under **AI Provider**, pick **OpenAI**, **Gemini**, **DeepSeek**, **OpenRouter**, or **Custom**, then enter a **Model** and **API key**. Expand **Endpoint & reasoning** for custom URLs or reasoning settings.
+3. Click **Save settings** and approve the host permission prompt if shown.
+4. Click **Test connection** to verify a valid structured response.
 
-### Option 1: Release archive (recommended)
+Thinking mode defaults to off (`disableThinking: true`) for lower latency, with one automatic retry without optional parameters on HTTP 400. Provider billing and data handling follow the service you choose.
 
-1. Download `peekturn-extension-0.3.3.zip` from [GitHub Releases](https://github.com/Wake-C/peekturn-extension/releases/latest) and extract it.
-2. Open `chrome://extensions` in Chrome or Brave and turn on **Developer mode**.
-3. Click **Load unpacked** and select the extracted folder that contains `manifest.json`.
+</details>
 
-### Option 2: Load from source
+<details>
+<summary><strong>Details and Limits</strong></summary>
 
-Clone this repository and load the repo root directly via **Load unpacked**. The extension uses pure ES modules with **zero runtime dependencies and no build step**.
+- **Lookup popover**: Clicking a word inside an idiom or phrasal verb expands to the full expression. Height fits content dynamically with no internal scrollbars and shifts away from window edges.
+- **Playback sync**: Opening a lookup pauses the video. Clicking outside resumes only if Peekturn paused it; the close button keeps it paused. Use **Replay** or **Resume** on the card.
+- **Merge ceilings**: Preserves original caption text; each group stays within a 1s gap, 12s duration, and 30 words. Raw cues show while merging is pending or unavailable.
+- **Pronunciation**: Supports `US` and `UK` accents with optional auto-pronounce; ranked `chrome.tts` filters out novelty system voices.
+- **Platform limits**: Relies on YouTube's internal caption endpoints, which may change, and does not bypass access restrictions.
 
-## Configure optional AI (BYOK)
+</details>
 
-Peekturn defaults to **Free Dictionary Mode**. To enable sentence merging and contextual AI explanations:
+<details>
+<summary><strong>Privacy and Permissions</strong></summary>
 
-1. Click the **Peekturn** icon in the toolbar and open **Settings** (or click **Set up AI** in the status bar).
-2. Under **AI Provider**, choose a preset (**OpenAI**, **Gemini**, **DeepSeek**, **OpenRouter**, or **Custom**), then enter a **Model** and **API key**. Expand **Endpoint & reasoning** for custom URLs or to adjust thinking mode.
-3. Click **Save settings** and approve the browser host permission prompt if shown.
-4. Click **Test connection** to verify a valid structured response, then open any YouTube video with English captions.
+- `chrome.storage.local` is locked to `TRUSTED_CONTEXTS`; API keys are never exposed to web pages or content scripts.
+- Signed caption URLs remain strictly in `MAIN`-world memory and are never persisted.
+- Fixed host permissions cover only `https://www.youtube.com/*` and `https://api.dictionaryapi.dev/*`; BYOK hosts use `optional_host_permissions` on demand.
+- The merge cache stores only hashes, cue boundaries, and timestamps (30-day TTL, 256 entries / 1 MiB LRU), with no caption text or credentials.
+- Zero application telemetry. See [docs/privacy.html](docs/privacy.html) for full details.
 
-Provider fees and data handling follow the service you choose.
+</details>
 
-## Privacy and permissions
+<details>
+<summary><strong>Development, Docs, and License</strong></summary>
 
-- **Trusted-context credential isolation:** `chrome.storage.local` is locked to `TRUSTED_CONTEXTS`. Your API key is never exposed to web pages or content scripts, and signed `/api/timedtext` URLs stay strictly in `MAIN`-world memory.
-- **Minimal manifest permissions:** Fixed host permissions cover only `https://www.youtube.com/*` and `https://api.dictionaryapi.dev/*`. BYOK provider hosts are requested on demand via `optional_host_permissions`.
-- **Hash-only merge cache and zero telemetry:** The merge cache stores only cryptographic fingerprints, cue boundaries, and timestamps (30-day TTL, 256 entries / 1 MiB LRU). The extension sends no application telemetry.
-- **Network behavior:** Free English lookups send only the clicked word; offline ECDICT lookups make zero network requests. When BYOK AI is enabled, lookups send the clicked word, nearby captions, video title, and timestamp to your configured provider, and sentence merging sends caption segments. See [docs/privacy.html](docs/privacy.html) for full details.
-
-The extension requires English captions on the video and depends on YouTube's internal caption APIs, which may change. It does not bypass access restrictions.
-
-## Development and docs
-
-No build step is required to load the extension. Node.js 22+ is recommended for checks and packaging:
+Node.js 22+ is recommended for checks and packaging:
 
 ```sh
-npm run check     # syntax check core ESM modules (node --check)
-npm test          # run unit and integration tests (node --test)
-npm run package   # verify version sync and build dist/peekturn-extension-0.3.3.zip
+npm run check     # node --check syntax validation
+npm test          # node --test test/*.test.js
+npm run package   # build dist/peekturn-extension-0.3.3.zip
 ```
 
-Reference docs: [CONTEXT.md](CONTEXT.md) (domain glossary) · [DESIGN.md](DESIGN.md) (visual and icon contract) · [docs/adr/](docs/adr/) (architecture decision records).
+Docs: [CONTEXT.md](CONTEXT.md) · [DESIGN.md](DESIGN.md) · [docs/adr/](docs/adr/) · Android companion [Peekturn](https://github.com/Wake-C/peekturn).
 
-## License and attributions
+License and attributions:
 
-- Project code is licensed under the [Apache License 2.0](LICENSE).
-- Interface icons use [Phosphor Icons](https://phosphoricons.com/) (MIT License); see [licenses/LICENSE-Phosphor.txt](licenses/LICENSE-Phosphor.txt).
-- Offline Chinese dictionary data derives from [ECDICT](https://github.com/skywind3000/ECDICT) (MIT License); see [licenses/LICENSE-ECDICT.txt](licenses/LICENSE-ECDICT.txt).
-- Free English definitions and selected word audio come from [Free Dictionary API](https://dictionaryapi.dev/) (derived from Wiktionary, CC BY-SA 3.0 / 4.0).
+- Code: [Apache-2.0](LICENSE)
+- Icons: [Phosphor Icons](https://phosphoricons.com/) (MIT, [licenses/LICENSE-Phosphor.txt](licenses/LICENSE-Phosphor.txt))
+- Offline Chinese dictionary: [ECDICT](https://github.com/skywind3000/ECDICT) (MIT, [licenses/LICENSE-ECDICT.txt](licenses/LICENSE-ECDICT.txt))
+- English dictionary and selected word audio: [Free Dictionary API](https://dictionaryapi.dev/) (from Wiktionary, CC BY-SA 3.0 / 4.0)
+- Full notice: [NOTICE](NOTICE)
 
-See [NOTICE](NOTICE) for full provenance and trademark notices.
+</details>
