@@ -15,4 +15,5 @@ Peekturn for YouTube runs with zero developer backend and zero user accounts, so
 
 - Providers that reject `thinking` or `reasoning_effort` with HTTP `400` still work automatically via the single fallback retry without extra parameters.
 - `endpointUrl()` permits `http:` in addition to `https:` for local gateways, while rejecting embedded credentials, queries, and fragments and stripping ports when requesting Chrome host permissions.
-- Changing internal prompts or merge policy requires bumping `POLICY` in `src/merge-cache.js` so stale cached partitions invalidate cleanly.
+- Changing internal merge prompts or merge policy requires bumping `POLICY` in `src/merge-cache.js` so stale cached partitions invalidate cleanly.
+- As of v0.3.4, built-in SP-7 lookup prompts remain the default (`src/prompts.js`), while optional `customPromptEn`/`customPromptZh` overrides live in a collapsed-by-default **Advanced** section in Options (blank values store `""` so unmodified installs still receive built-in updates; AI explanations are never cached).

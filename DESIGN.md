@@ -79,6 +79,6 @@ The Lookup Popover is Peekturn's signature interaction and must preserve every r
   - Compact single-column surface (`320px` wide): brand + Settings trigger, clickable Dictionary/AI mode bar, Video captions toggle, Transcript placement segmented control (`Right` / `Below` / `Hidden`), Explanation language segmented control (`English` / `简体中文`), and Focus Mode group (`Light` / `Dark`, `Show comments`).
 - **Settings Page (`options.html`)**:
   - Progressive disclosure: keep the page focused on **AI Provider** (presets: OpenAI, Gemini, DeepSeek, OpenRouter, Custom; Base URL, Model, API key, `Disable thinking mode` toggle, `Test connection`) and **Reading** (Explanation language, Pronunciation accent, `Preview voice`, `Automatically pronounce selections`, `Merge caption cues into sentences`).
-  - Do **not** expose raw prompt editors in Settings; prompts remain internal (`src/prompts.js`).
+  - Keep optional English/Chinese system prompt overrides inside a collapsed-by-default **Advanced** disclosure at the bottom of Options, with per-language **Restore default** controls.
 - **Accessibility & Motion**:
   - Maintain clear `:focus-visible` rings, semantic `aria-pressed` / `aria-current` / `role="status"` states, and `@media (prefers-reduced-motion: reduce)` fallbacks across all surfaces.

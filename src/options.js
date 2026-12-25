@@ -1,4 +1,5 @@
 import { DEFAULTS, normalizeSettings, hasConfiguredAi } from './settings.js';
+import { PROMPT_EN, PROMPT_ZH } from './prompts.js';
 import { endpointUrl, originPattern } from './model.js';
 import { getPreset, detectProvider, providerDisplayName } from './providers.js';
 import { icon } from './icons.js';
@@ -10,8 +11,16 @@ const aiPill = document.querySelector('#ai-pill');
 const aiPillIcon = document.querySelector('#ai-pill-icon');
 const aiPillLabel = document.querySelector('#ai-pill-label');
 const advancedAi = document.querySelector('#advanced-ai');
+const promptsBadge = document.querySelector('#prompts-badge');
+const restorePromptEn = document.querySelector('#restore-prompt-en');
+const restorePromptZh = document.querySelector('#restore-prompt-zh');
 const presetInputs = Array.from(document.querySelectorAll('input[name="preset"]'));
 const field = name => form.elements.namedItem(name);
+
+function promptOverride(value, builtIn) {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  return trimmed && trimmed !== builtIn.trim() ? trimmed : '';
+}
 
 function show(message, error = false) {
   status.textContent = message;
@@ -22,7 +31,17 @@ function values() {
   const raw = {};
   for (const name of ['endpoint', 'model', 'apiKey', 'language', 'accent']) raw[name] = field(name).value;
   for (const name of ['autoPronounce', 'merge', 'disableThinking']) raw[name] = field(name).checked;
+  raw.customPromptEn = promptOverride(field('customPromptEn').value, PROMPT_EN);
+  raw.customPromptZh = promptOverride(field('customPromptZh').value, PROMPT_ZH);
   return normalizeSettings(raw);
+}
+
+function syncPromptControls() {
+  const customEn = Boolean(promptOverride(field('customPromptEn').value, PROMPT_EN));
+  const customZh = Boolean(promptOverride(field('customPromptZh').value, PROMPT_ZH));
+  if (restorePromptEn) restorePromptEn.disabled = !customEn;
+  if (restorePromptZh) restorePromptZh.disabled = !customZh;
+  if (promptsBadge) promptsBadge.hidden = !customEn && !customZh;
 }
 
 function updateHeaderPill(settings) {
@@ -80,6 +99,20 @@ field('endpoint').addEventListener('input', () => {
 
 field('apiKey').addEventListener('input', () => updateHeaderPill(values()));
 field('model').addEventListener('input', () => updateHeaderPill(values()));
+field('customPromptEn').addEventListener('input', syncPromptControls);
+field('customPromptZh').addEventListener('input', syncPromptControls);
+
+restorePromptEn?.addEventListener('click', () => {
+  field('customPromptEn').value = PROMPT_EN;
+  syncPromptControls();
+  show('Default English prompt restored. Save settings to apply.');
+});
+
+restorePromptZh?.addEventListener('click', () => {
+  field('customPromptZh').value = PROMPT_ZH;
+  syncPromptControls();
+  show('Default Chinese prompt restored. Save settings to apply.');
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -92,6 +125,9 @@ form.addEventListener('submit', async event => {
       endpointUrl(settings.endpoint);
     }
     await chrome.storage.local.set(settings);
+    field('customPromptEn').value = settings.customPromptEn || PROMPT_EN;
+    field('customPromptZh').value = settings.customPromptZh || PROMPT_ZH;
+    syncPromptControls();
     updateHeaderPill(settings);
     show('Settings saved.');
   } catch (error) {
@@ -136,6 +172,9 @@ try {
     if (typeof value === 'boolean') control.checked = value;
     else control.value = value;
   }
+  field('customPromptEn').value = settings.customPromptEn || PROMPT_EN;
+  field('customPromptZh').value = settings.customPromptZh || PROMPT_ZH;
+  syncPromptControls();
   syncPresetFromEndpoint(settings.endpoint);
   if (advancedAi && settings.disableThinking === false) advancedAi.open = true;
   updateHeaderPill(settings);

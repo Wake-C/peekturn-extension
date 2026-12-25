@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chat, explain, merge, endpointUrl, originPattern } from '../src/model.js';
+import { chat, explain, merge, endpointUrl, originPattern, resolveExplainPrompt } from '../src/model.js';
 import { PROMPT_EN, PROMPT_ZH, MERGE_PROMPT } from '../src/prompts.js';
 import { detectProvider, providerExtraParams } from '../src/providers.js';
 
@@ -129,10 +129,38 @@ test('retries once without optional reasoning params on HTTP 400', async () => {
   }
 });
 
-test('always uses built-in language-specific prompts and enforces translation policy', async () => {
+test('built-in SP-7 prompts front-load abbreviation expansion in the context clause only', () => {
+  const sp7En = 'context: For an abbreviation, acronym or initialism (including shorthand like i18n, a11y or k8s), write the full English term with the short form in brackets, then the rest of the meaning, as in “the Content Delivery Network (CDN) serves the images”; use the exact words behind the letters, not a synonym, and the expansion this sentence means (PR is Pull Request in code, Public Relations in press). Give only the meaning at the click.';
+  const sp7Zh = 'context 遇到缩写或首字母缩写（包括 i18n、a11y、k8s 这类写法）时，先写英文全称并在括号里带上缩写，再接解释，例如“内容分发网络（Content Delivery Network，CDN）负责分发这些图片”，要用字母对应的原词而不是同义词，并按这句的意思选全称（PR 在代码里是 Pull Request，在新闻里是 Public Relations）；普通词照原样解释。只解释点击处在原句里的具体意思，需要时带上实际的人或事物。';
+  assert.ok(PROMPT_EN.includes(sp7En));
+  assert.ok(PROMPT_ZH.includes(sp7Zh));
+});
+
+test('supports customPromptEn/customPromptZh overrides with immediate updates and blank fallback', async () => {
   const chinese = { ...answer, examples: [{ text: 'Hello, Sam.', translation: '你好，山姆。' }] };
-  await explain({ ...config, language: 'zh', promptZh: 'custom' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_ZH))));
-  await explain({ ...config, promptEn: 'custom' }, { selection: 'hello' }, provider(answer, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_EN))));
+
+  // Legacy promptEn/promptZh keys remain ignored.
+  await explain({ ...config, language: 'zh', promptZh: 'legacy' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_ZH))));
+  await explain({ ...config, promptEn: 'legacy' }, { selection: 'hello' }, provider(answer, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_EN))));
+
+  // Blank or whitespace-only custom prompts fall back to built-in SP-7.
+  assert.equal(resolveExplainPrompt({ language: 'en', customPromptEn: '   ' }), PROMPT_EN);
+  assert.equal(resolveExplainPrompt({ language: 'zh', customPromptZh: '\n\t' }), PROMPT_ZH);
+  assert.equal(resolveExplainPrompt({ language: 'en', customPromptEn: PROMPT_EN }), PROMPT_EN);
+  assert.equal(resolveExplainPrompt({ language: 'zh', customPromptZh: PROMPT_ZH }), PROMPT_ZH);
+
+  // Per-language override applies immediately without stale cached responses.
+  const seenPrompts = [];
+  await explain({ ...config, language: 'en', customPromptEn: 'Custom EN v1' }, { selection: 'hello' }, provider(answer, (_, body) => seenPrompts.push(body.messages[0].content)));
+  await explain({ ...config, language: 'en', customPromptEn: 'Custom EN v2' }, { selection: 'hello' }, provider(answer, (_, body) => seenPrompts.push(body.messages[0].content)));
+  await explain({ ...config, language: 'en', customPromptEn: '' }, { selection: 'hello' }, provider(answer, (_, body) => seenPrompts.push(body.messages[0].content)));
+  assert.ok(seenPrompts[0].startsWith('Custom EN v1'));
+  assert.ok(seenPrompts[1].startsWith('Custom EN v2'));
+  assert.ok(seenPrompts[2].startsWith(PROMPT_EN));
+
+  await explain({ ...config, language: 'zh', customPromptEn: 'Custom EN only', customPromptZh: '自定义中文提示词' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith('自定义中文提示词'))));
+  await explain({ ...config, language: 'zh', customPromptEn: 'Custom EN only', customPromptZh: '' }, { selection: 'hello' }, provider(chinese, (_, body) => assert.ok(body.messages[0].content.startsWith(PROMPT_ZH))));
+
   await assert.rejects(explain({ ...config, language: 'zh' }, { selection: 'hello' }, provider(answer)), /invalid explanation/);
   await assert.rejects(explain(config, { selection: 'hello' }, provider({ ...answer, extra: true })), /invalid explanation/);
 });

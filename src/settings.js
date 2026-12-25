@@ -6,13 +6,15 @@ export const DEFAULTS = Object.freeze({
   autoPronounce: true,
   accent: 'US',
   merge: true,
-  disableThinking: true
+  disableThinking: true,
+  customPromptEn: '',
+  customPromptZh: ''
 });
 
 export function normalizeSettings(value = {}) {
   if (!value || typeof value !== 'object') value = {};
   const result = { ...DEFAULTS };
-  for (const key of ['endpoint', 'model', 'apiKey']) {
+  for (const key of ['endpoint', 'model', 'apiKey', 'customPromptEn', 'customPromptZh']) {
     if (typeof value[key] === 'string') result[key] = value[key].trim();
   }
   if (value.language === 'en' || value.language === 'zh') result.language = value.language;
@@ -28,6 +30,6 @@ export function hasConfiguredAi(value) {
 
 export function publicSettings(value) {
   const normalized = normalizeSettings(value);
-  const { apiKey, ...settings } = normalized;
+  const { apiKey, customPromptEn, customPromptZh, ...settings } = normalized;
   return { ...settings, hasApiKey: hasConfiguredAi(normalized) };
 }
